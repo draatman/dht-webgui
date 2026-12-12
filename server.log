@@ -1,0 +1,16 @@
+nohup: ignoring input
+{"level":"info","ts":1797106276.4376295,"caller":"bitmagnet/main.go:43","msg":"bitmagnet-extended v1.0.0-extended starting"}
+{"level":"warn","ts":1797106276.440877,"caller":"bitmagnet/main.go:62","msg":"failed to initialize GeoIP: open geoip/GeoLite2-City.mmdb: no such file or directory"}
+{"level":"info","ts":1797106276.4412632,"caller":"dht/crawler.go:117","msg":"DHT crawler initialized on 0.0.0.0:6881 (IPv6=true)"}
+{"level":"info","ts":1797106276.4467816,"caller":"bitmagnet/main.go:126","msg":"bitmagnet-extended v1.0.0-extended running"}
+{"level":"info","ts":1797106276.446873,"caller":"bitmagnet/main.go:127","msg":"Web UI: http://127.0.0.1:8080"}
+{"level":"info","ts":1797106276.446894,"caller":"bitmagnet/main.go:128","msg":"DHT: 0.0.0.0:6881 (IPv6=true)"}
+{"level":"info","ts":1797106276.4474218,"caller":"webui/server.go:94","msg":"Web UI server starting on 127.0.0.1:8080"}
+[GIN] 2026/12/12 - 20:11:22 | 200 |     166.782µs |       127.0.0.1 | GET      "/"
+[GIN] 2026/12/12 - 20:11:22 | 200 |     551.923µs |       127.0.0.1 | GET      "/stats"
+[GIN] 2026/12/12 - 20:11:22 | 200 |     633.607µs |       127.0.0.1 | GET      "/api/stats"
+[GIN] 2026/12/12 - 20:11:22 | 200 |     339.676µs |       127.0.0.1 | GET      "/torrents"
+[GIN] 2026/12/12 - 20:11:22 | 200 |       427.4µs |       127.0.0.1 | GET      "/api/torrents"
+[GIN] 2026/12/12 - 20:11:22 | 200 |      224.42µs |       127.0.0.1 | GET      "/peers/map?limit=10"
+[GIN] 2026/12/12 - 20:11:22 | 200 |     285.053µs |       127.0.0.1 | GET      "/api/peers/map?limit=10"
+{"level":"info","ts":1797106286.452463,"caller":"dht/crawler.go:237","msg":"DHT Stats: nodes=0 qps=0.00 ihpm=0.00 metadata=0"}

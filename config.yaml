@@ -1,0 +1,30 @@
+database:
+  path: data/torrents.db
+
+dht:
+  bootstrap_nodes:
+    - "router.utorrent.com:6881"
+    - "router.bittorrent.com:6881"
+    - "dht.transmissionbt.com:6881"
+    - "dht.aelitis.com:6881"
+    - "router.silotis.us:6881"
+    - "dht.libtorrent.org:25401"
+  listen_addr: "0.0.0.0"
+  listen_port: 6881
+  enable_ipv6: true
+  rate_limit: 100
+
+storage:
+  path: data/torrents
+  shards: 5
+
+geoip:
+  city_db: geoip/GeoLite2-City.mmdb
+  asn: geoip/GeoLite2-ASN.mmdb
+
+api:
+  base_url: "http://127.0.0.1:8080/api"
+
+webui:
+  listen_addr: "127.0.0.1"
+  listen_port: 8080
