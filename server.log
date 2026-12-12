@@ -1,0 +1,5 @@
+nohup: ignoring input
+2026/12/12 17:41:25 [DB] SQLite WAL database initialized
+2026/12/12 17:41:25 [SERVER] DHT WebGUI Server started on 127.0.0.1:8080
+2026/12/12 17:41:30 [DHT] Simulated fetch: abc123
+2026/12/12 17:41:34 [DHT] Simulated fetch: test456
