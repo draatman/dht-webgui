@@ -41,7 +41,11 @@ Use this file first when resuming work. Update it after every implementation or 
 
 ### In progress / next steps
 
-1. Stage and review the source-only diff, update this log with the resulting commit ID, commit to `beta`, and push `origin/beta`.
+1. [COMPLETED] Verified `go test ./...`, `go test -race ./...`, and `go vet ./...` passed.
+2. [COMPLETED] Built static binary with `CGO_ENABLED=0 go build -trimpath` (29 MiB).
+3. [COMPLETED] Pushed verified changes to GitHub: commit `bfaa4fb1c9046a7b43fc2db8e01f07bc06813057`.
+
+The source-only changes have been committed and pushed to `origin/beta` on GitHub.
 
 ### Important limitations
 

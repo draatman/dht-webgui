@@ -38,11 +38,16 @@ func New(cfg Config) *Server {
 	router.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	router.GET("/torrents", s.listTorrents)
 	router.GET("/torrents/:infohash", s.getTorrent)
+	router.GET("/torrents/:infohash/file", s.getTorrentFile)
 	router.GET("/torrents/:infohash/download", s.downloadTorrent)
 	router.GET("/stats", s.getStats)
 	router.GET("/peers", s.getPeers)
 	router.GET("/peers/map", s.getPeersMap)
 	router.GET("/scrapes", s.getScrapes)
+	router.GET("/dht/neighbors", s.getDHTNeighbors)
+	router.GET("/peers/sources", s.getPeerSources)
+	router.GET("/downloads", s.getDownloads)
+	router.GET("/dht/metadata/:hash/status", s.getMetadataJobStatus)
 	return s
 }
 

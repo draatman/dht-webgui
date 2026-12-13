@@ -22,8 +22,8 @@ storage:
   shards: 5
 
 geoip:
-  city_db: geoip/GeoLite2-City.mmdb
-  asn: geoip/GeoLite2-ASN.mmdb
+  city_db: data/geoip/GeoLite2-City.mmdb
+  asn: data/geoip/GeoLite2-ASN.mmdb
 
 tracker:
   enabled: true

@@ -104,3 +104,35 @@ func (s *Storage) List() ([]string, error) {
 	})
 	return files, err
 }
+
+// DownloadInfo describes a locally stored .torrent metadata archive.
+type DownloadInfo struct {
+	InfoHash string `json:"info_hash"`
+	Name     string `json:"name"`
+	Size     int64  `json:"size"`
+	Path     string `json:"path"`
+}
+
+// GetDownloads returns all locally archived .torrent files as download entries.
+func (s *Storage) GetDownloads() ([]DownloadInfo, error) {
+	files, err := s.List()
+	if err != nil {
+		return nil, err
+	}
+	downloads := make([]DownloadInfo, 0, len(files))
+	for _, f := range files {
+		base := strings.TrimSuffix(filepath.Base(f), ".torrent")
+		info, statErr := os.Stat(f)
+		var size int64
+		if statErr == nil {
+			size = info.Size()
+		}
+		downloads = append(downloads, DownloadInfo{
+			InfoHash: strings.ToLower(base),
+			Name:     base + ".torrent",
+			Size:     size,
+			Path:     f,
+		})
+	}
+	return downloads, nil
+}

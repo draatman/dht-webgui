@@ -60,7 +60,7 @@ func (c *Crawler) fetchMetadata(ctx context.Context, hash string, peers []torren
 	var id metainfo.Hash
 	copy(id[:], decoded)
 	t, _ := c.peerClient.AddTorrentInfoHash(id)
-	defer t.Drop()
+	// Don't defer Drop() as it will run after GotInfo fires anyway
 	t.AddPeers(peers)
 	select {
 	case <-ctx.Done():

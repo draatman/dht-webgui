@@ -60,3 +60,34 @@ func (db *DB) ListPeers(limit int, mappedOnly bool) ([]Peer, error) {
 }
 
 func (db *DB) GetPeersForMap(limit int) ([]Peer, error) { return db.ListPeers(limit, true) }
+
+// ListDHTNodes returns peers observed as DHT routing nodes (source starts with "dht_node").
+func (db *DB) ListDHTNodes(limit int) ([]Peer, error) {
+	if limit < 1 || limit > 2000 {
+		limit = 200
+	}
+	rows, err := db.Query(`SELECT `+peerColumns+` FROM peers WHERE source LIKE 'dht_node%' ORDER BY hit_count DESC, last_seen DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanPeers(rows, false)
+}
+
+// CountBySource returns counts grouped by peer source for the log/ticker summary.
+func (db *DB) CountBySource() (map[string]int, error) {
+	rows, err := db.Query(`SELECT source, COUNT(*) FROM peers GROUP BY source`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var source string
+		var count int
+		if err := rows.Scan(&source, &count); err != nil {
+			return nil, err
+		}
+		out[source] = count
+	}
+	return out, rows.Err()
+}

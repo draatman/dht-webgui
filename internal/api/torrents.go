@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -63,6 +64,7 @@ func (s *Server) resolveTorrent(ctx context.Context, hash string) (*database.Tor
 }
 
 func (s *Server) getTorrent(c *gin.Context) {
+	// Return JSON metadata
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 45*time.Second)
 	defer cancel()
 	t, err := s.resolveTorrent(ctx, c.Param("infohash"))
@@ -77,6 +79,40 @@ func (s *Server) getTorrent(c *gin.Context) {
 	}
 	t.StoragePath = ""
 	c.JSON(http.StatusOK, t)
+}
+
+// getTorrentFile downloads and serves the actual .torrent file
+func (s *Server) getTorrentFile(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 45*time.Second)
+	defer cancel()
+	t, err := s.resolveTorrent(ctx, c.Param("infohash"))
+	if err != nil {
+		s.cfg.Logger.Debugf("resolve torrent: %v", err)
+		c.JSON(http.StatusNotFound, gin.H{"error": "metadata unavailable"})
+		return
+	}
+	if t == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "torrent not found"})
+		return
+	}
+	
+	// Use storage.Path to get the torrent file path
+	torrentPath, err := s.cfg.Store.Path(t.InfoHash)
+	if err != nil {
+		s.cfg.Logger.Debugf("get torrent path: %v", err)
+		c.JSON(http.StatusNotFound, gin.H{"error": "torrent file not found"})
+		return
+	}
+	
+	// Verify file exists before serving
+	if _, err := os.Stat(torrentPath); os.IsNotExist(err) {
+		s.cfg.Logger.Debugf("torrent file doesn't exist: %s", torrentPath)
+		c.JSON(http.StatusNotFound, gin.H{"error": "torrent file not found"})
+		return
+	}
+	
+	// Serve the .torrent file with correct content-type (default for File())
+	c.File(torrentPath)
 }
 
 func (s *Server) downloadTorrent(c *gin.Context) {
@@ -110,4 +146,54 @@ func (s *Server) getScrapes(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"count": len(scrapes), "scrapes": scrapes})
+}
+
+// getDHTNeighbors returns local DHT routing nodes for the map/connection display.
+func (s *Server) getDHTNeighbors(c *gin.Context) {
+	nodes, err := s.cfg.DB.ListDHTNodes(queryLimit(c, 200, 2000))
+	if err != nil {
+		s.cfg.Logger.Errorf("list DHT nodes: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list DHT neighbors"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"count": len(nodes), "nodes": nodes})
+}
+
+// getPeerSources returns counts grouped by peer source for the connection ticker.
+func (s *Server) getPeerSources(c *gin.Context) {
+	sources, err := s.cfg.DB.CountBySource()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to count sources"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"sources": sources})
+}
+
+// getDownloads returns all locally archived .torrent files.
+func (s *Server) getDownloads(c *gin.Context) {
+	downloads, err := s.cfg.Store.GetDownloads()
+	if err != nil {
+		s.cfg.Logger.Errorf("get downloads: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get downloads"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"count": len(downloads), "downloads": downloads})
+}
+
+// getMetadataJobStatus returns metadata availability status for a specific hash.
+func (s *Server) getMetadataJobStatus(c *gin.Context) {
+	hash := strings.ToLower(c.Param("hash"))
+	t, err := s.cfg.DB.GetTorrent(hash)
+	if err != nil || t == nil {
+		c.JSON(http.StatusOK, gin.H{"status": "unknown", "hash": hash})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"hash":            hash,
+		"name":            t.Name,
+		"size":            t.Size,
+		"files_count":     len(t.Files),
+		"metadata_fetched": t.MetadataFetched,
+		"status":          map[bool]string{true: "complete", false: "discovered"}[t.MetadataFetched],
+	})
 }
