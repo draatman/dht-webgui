@@ -85,6 +85,14 @@ func (c *crawler) runPersistTorrents(ctx context.Context) {
 						t.Pieces = model.TorrentPieces{}
 					}
 
+					if c.events != nil {
+						filesCount := 0
+						if t.FilesCount.Valid {
+							filesCount = int(t.FilesCount.Uint)
+						}
+						c.events.NoteTorrent(t.InfoHash.String(), t.Name, uint64(t.Size), filesCount)
+					}
+
 					torrentsToPersist = append(torrentsToPersist, &t)
 
 					hashesToClassify = append(hashesToClassify, i.infoHash)

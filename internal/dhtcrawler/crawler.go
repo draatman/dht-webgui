@@ -10,6 +10,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/bloom"
 	"github.com/bitmagnet-io/bitmagnet/internal/concurrency"
 	"github.com/bitmagnet-io/bitmagnet/internal/database/dao"
+	"github.com/bitmagnet-io/bitmagnet/internal/events"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol/dht/client"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol/dht/ktable"
@@ -55,6 +56,7 @@ type crawler struct {
 	soughtNodeID   *concurrency.AtomicValue[protocol.ID]
 	stopped        chan struct{}
 	persistedTotal *prometheus.CounterVec
+	events         events.Bus
 	logger         *zap.SugaredLogger
 }
 
@@ -77,6 +79,7 @@ func (c *crawler) start() {
 	go c.runPersistTorrents(ctx)
 	go c.runPersistSources(ctx)
 	go c.getOldNodes(ctx)
+	go c.sampleMetrics(ctx)
 	<-c.stopped
 }
 

@@ -15,6 +15,8 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/database/databasefx"
 	"github.com/bitmagnet-io/bitmagnet/internal/database/migrations"
 	"github.com/bitmagnet-io/bitmagnet/internal/dhtcrawler/dhtcrawlerfx"
+	"github.com/bitmagnet-io/bitmagnet/internal/events/eventsfx"
+	"github.com/bitmagnet-io/bitmagnet/internal/geoip/geoipfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/gql/gqlfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/health/healthfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/httpserver/httpserverfx"
@@ -44,6 +46,8 @@ func New() fx.Option {
 		dhtcrawlerfx.New(),
 		dhtfx.New(),
 		databasefx.New(),
+		eventsfx.New(),
+		geoipfx.New(),
 		gqlfx.New(),
 		healthfx.New(),
 		httpserverfx.New(),

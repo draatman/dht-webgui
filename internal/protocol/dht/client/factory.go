@@ -3,6 +3,8 @@ package client
 import (
 	"time"
 
+	"github.com/bitmagnet-io/bitmagnet/internal/events"
+
 	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol/dht/server"
@@ -15,6 +17,7 @@ type Params struct {
 	fx.In
 	NodeID protocol.ID `name:"dht_node_id"`
 	Server lazy.Lazy[server.Server]
+	Events events.Bus
 	Logger *zap.SugaredLogger
 }
 
@@ -31,9 +34,12 @@ func New(p Params) Result {
 				return nil, err
 			}
 			return clientLogger{
-				client: serverAdapter{
-					nodeID: p.NodeID,
-					server: s,
+				client: clientEvents{
+					client: serverAdapter{
+						nodeID: p.NodeID,
+						server: s,
+					},
+					events: p.Events,
 				},
 				// we make way to many queries to usefully log everything, but having a sample is
 				// helpful:

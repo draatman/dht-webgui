@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/concurrency"
+	"github.com/bitmagnet-io/bitmagnet/internal/events"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/fx"
@@ -16,6 +17,7 @@ import (
 type Params struct {
 	fx.In
 	Config Config
+	Events events.Bus
 	Logger *zap.SugaredLogger
 }
 
@@ -41,7 +43,10 @@ func New(p Params) Result {
 	return Result{
 		Requester: requestLimiter{
 			requester: requestLogger{
-				requester: collector,
+				requester: requestEvents{
+					requester: collector,
+					events:    p.Events,
+				},
 				// we make way to many requests to usefully log everything, but having a sample is
 				// helpful:
 				logger: p.Logger.WithOptions(zap.WrapCore(func(core zapcore.Core) zapcore.Core {
