@@ -22,6 +22,8 @@ Format:
 - Fix: Ran Karma as the non-root `nobody` user with `HOME=/tmp` and
   `CHROME_BIN=/usr/bin/google-chrome`; all 27 tests passed without disabling Chrome
   sandbox.
+- Final rerun note: The later repeated non-root invocation was denied by session
+  authorization. It was not retried; the verified earlier result remains 27/27.
 
 ## 2026-12-13 — Angular lint unsafe HTTP data
 - Error: ESLint reported unsafe `any` argument/member access in SSE parsing and tracker

@@ -15,6 +15,8 @@ Workflow rules:
 - **Session 2026-12-13:** focused web type-safety fixes landed; full Go tests pass,
   Angular lint passes, Angular unit tests pass 27/27, and the embedded Angular
   production build passes.
+- **Angular final rerun:** the earlier 27/27 pass is verified. A subsequent non-root
+  rerun invocation was denied by session authorization and was not retried.
 - **npm:** removed the unused Puppeteer dev dependency. Plain
   `npm ci --no-audit --no-fund` now succeeds, and the lockfile contains no
   Puppeteer browser-download dependencies.
