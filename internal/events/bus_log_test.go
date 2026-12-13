@@ -71,10 +71,24 @@ func TestStatsCountDistinctInfohashesConcurrently(t *testing.T) {
 			for j := 0; j < 20; j++ {
 				b.PublishConnection(Connection{InfoHash: fmt.Sprintf("hash-%d", j)})
 			}
+
 		}()
 	}
 	wg.Wait()
 	if got := b.Stats().TotalInfohashes; got != 20 {
 		t.Fatalf("distinct hashes = %d, want 20", got)
+	}
+}
+
+func TestDistinctInfohashEstimate(t *testing.T) {
+	b := NewBus()
+	defer b.Stop()
+	const count = 50000
+	for i := 0; i < count; i++ {
+		b.PublishConnection(Connection{InfoHash: fmt.Sprintf("hash-%d", i)})
+	}
+	got := b.Stats().TotalInfohashes
+	if got < count*95/100 || got > count*105/100 {
+		t.Fatalf("distinct hash estimate = %d, want within 5%% of %d", got, count)
 	}
 }

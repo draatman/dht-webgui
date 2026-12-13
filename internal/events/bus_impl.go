@@ -1,6 +1,7 @@
 package events
 
 import (
+	"crypto/sha256"
 	"strconv"
 	"sync"
 	"time"
@@ -34,8 +35,12 @@ func (b *bus) PublishConnection(c Connection) {
 	})
 
 	if c.InfoHash != "" {
-		if _, loaded := b.infohashSeen.LoadOrStore(c.InfoHash, struct{}{}); !loaded {
-			b.totalInfohashes.Add(1)
+		hash := sha256.Sum256([]byte(c.InfoHash))
+		b.infohashMu.Lock()
+		b.infohashSeen.Add(hash[:])
+		seenRecently := b.recentHashes.TestAndAdd([]byte(c.InfoHash))
+		b.infohashMu.Unlock()
+		if !seenRecently {
 			b.bumpBucket(b.hashBuckets, 1)
 		}
 	}

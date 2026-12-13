@@ -12,6 +12,31 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-13 handoff — in progress, not production-ready:** the user asked
+  for bounded infohash memory, automatic alerts and resource dashboards,
+  Compose upgrade/rollback verification, and PeerBlock-compatible IP
+  blocklists. A bounded HyperLogLog estimate and stable Bloom filter replace
+  the unbounded event-bus hash map, and the UI labels the resulting counts as
+  estimates. Its first race-test run found that sequential sample values
+  produced poor estimates with the library's
+  default hash; the implementation now pre-hashes inputs with SHA-256, with a
+  50,000-item accuracy test added. The full Go suite, follow-up event race
+  tests, UI lint, and embedded build passed. Full integration remains unverified.
+- **Handoff blockers and outstanding implementation:** Docker Compose is not
+  installed in this environment. Access to the DHT server configuration file
+  was denied, so network-level PeerBlock filtering has not been implemented
+  or verified. Automatic alert delivery and resource dashboards also remain
+  unimplemented. Do not represent any of these as complete. No upgrade,
+  rollback, or restore has been tested by the current work.
+- **Next agent with Compose access:** use an isolated disposable checkout,
+  separate Compose project and disposable data directories; never use or
+  overwrite the operator's production containers or PostgreSQL volumes.
+  Complete and validate monitoring and network-level PeerBlock support,
+  document the exact coverage and limitations, test upgrades and rollback
+  with real persisted test data, and update this log and `ERRORS.md` with
+  commands, results, errors and remaining limitations. Work on
+  `feat/geolite2-updates`; do not merge further changes to `master` before
+  user testing.
 - **Event history reliability:** corrected `ConnectionsSince` when events
   have out-of-order timestamps (for example, from concurrent publishers). It
   now checks every retained event until the requested number of matches is
@@ -19,8 +44,8 @@ Workflow rules:
   directly under its read lock, avoiding a full-history copy for small results.
   Regression tests cover an out-of-order timestamp, the inclusive cutoff,
   result limits and ring wraparound. `go test -race ./internal/events/...
-  ./internal/api/...` and `go test ./...` passed. This does not resolve the
-  separate unbounded distinct-infohash map.
+  ./internal/api/...` and `go test ./...` passed. The separate unbounded
+  distinct-infohash map was subsequently replaced by bounded estimates.
 - **Review in progress:** after authorization, Go formatting, the full Go
   suite, and focused API/event/tracker/HTTP race tests passed. PostgreSQL and
   deployment integration tests remain outstanding, so do not consider these
@@ -33,9 +58,8 @@ Workflow rules:
 - **Pagination regression:** invalid and overflowing offsets now produce
   HTTP 400 before any database query instead of silently returning page zero.
   The handler regression and full Go suite passed after this change.
-- **Event and tracker changes:** replaced repeated full-map distinct-infohash
-  scans with an atomic cumulative counter; the map itself still grows without
-  a bound. Tracker health now requires a successful scrape, tracker aggregate
+- **Event and tracker changes:** distinct-infohash counts now use bounded
+  probabilistic estimates. Tracker health requires a successful scrape, tracker aggregate
   errors propagate, scrape persistence is transactional, and cycle errors are
   logged. The UI column was renamed from “S / L” to “Scrapes”; it represents
   retained tracker/torrent scrape rows, not seeder/leecher totals.

@@ -13,6 +13,10 @@ func (b *bus) Stats() CrawlMetrics {
 	okTotal, errTotal := sumBuckets(b.metaOKBucket, b.metaErrBucket, now, 5*60)
 	b.pktMu.Unlock()
 
+	b.infohashMu.Lock()
+	totalInfohashes := b.infohashSeen.Count()
+	b.infohashMu.Unlock()
+
 	ratio := 0.0
 	if okTotal+errTotal > 0 {
 		ratio = float64(okTotal) / float64(okTotal+errTotal)
@@ -26,7 +30,7 @@ func (b *bus) Stats() CrawlMetrics {
 		MetadataFetchPerMinute:    metaOK,
 		MetadataFetchSuccessRatio: ratio,
 		TotalConnections:          b.totalConnections.Load(),
-		TotalInfohashes:           b.totalInfohashes.Load(),
+		TotalInfohashes:           totalInfohashes,
 		TotalMetadataFetches:      b.totalMetadataOK.Load(),
 		TrackerPeers:              b.trackerPeers.Load(),
 		TrackedIPs:                b.stats.size(),

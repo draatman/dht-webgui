@@ -4,6 +4,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	boom "github.com/tylertreat/BoomFilters"
 )
 
 // Bus is the interface consumed by producers (crawler, tracker, logging) and
@@ -79,7 +81,6 @@ type bus struct {
 	totalConnections atomic.Uint64
 	totalMetadataOK  atomic.Uint64
 	trackerPeers     atomic.Uint64
-	totalInfohashes  atomic.Uint64
 
 	// recent activity buckets (second-resolution) for rate calculations
 	pktMu         sync.Mutex
@@ -88,7 +89,9 @@ type bus struct {
 	metaOKBucket  map[int64]uint64
 	metaErrBucket map[int64]uint64
 
-	infohashSeen sync.Map // infohash(string) -> struct{}
+	infohashMu   sync.Mutex
+	infohashSeen *boom.HyperLogLog
+	recentHashes *boom.StableBloomFilter
 
 	kNodes  atomic.Int64
 	kHashes atomic.Int64
@@ -103,6 +106,10 @@ type bus struct {
 
 // NewBus creates a new event bus and starts its background sweep.
 func NewBus() Bus {
+	infohashSeen, err := boom.NewHyperLogLog(16_384)
+	if err != nil {
+		panic(err)
+	}
 	b := &bus{
 		connRing:      newRing[Connection](defaultConnectionsCapacity),
 		logRing:       newRing[LogEntry](defaultLogsCapacity),
@@ -113,6 +120,8 @@ func NewBus() Bus {
 		hashBuckets:   make(map[int64]uint64),
 		metaOKBucket:  make(map[int64]uint64),
 		metaErrBucket: make(map[int64]uint64),
+		infohashSeen:  infohashSeen,
+		recentHashes:  boom.NewDefaultStableBloomFilter(1_000_000, 0.001),
 		torrents:      make(map[string]TorrentRef),
 		startedAt:     time.Now(),
 		sweepStop:     make(chan struct{}),
