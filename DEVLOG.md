@@ -25,6 +25,10 @@ Workflow rules:
   - Web UI: `http://127.0.0.1:3333/webui` returned 51,890 bytes
   - Stats API: `http://127.0.0.1:3333/api/stats` returned JSON
 - **GitHub:** HTTPS origin and `gh auth status` are valid for `draatman/dht-webgui`.
+- **Final commit:** `648617f` on `feat/geoip-live-connections`.
+- **Push status:** Blocked for this session by destination-branch write authorization.
+  `gh auth status` is valid and `origin` points to `draatman/dht-webgui`; no further
+  push retry was attempted after the authorization denial.
 
 - **Branch:** `feat/geoip-live-connections` (fork of `bitmagnet-io/bitmagnet` @ `v0.10.1-beta.1`)
 - **Build health:** ✅ `go build ./...` clean; `go test ./internal/geoip ./internal/tracker` passing;

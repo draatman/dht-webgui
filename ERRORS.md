@@ -66,6 +66,15 @@ Format:
 - Note: External DHT/TMDB connectivity remains dependent on host DNS/network; it does
   not block local HTTP/PostgreSQL startup.
 
+## 2026-12-13 — GitHub push destination authorization blocked
+- Error: `GIT_TERMINAL_PROMPT=0 git push -u origin HEAD:feat/geoip-live-connections`
+  was denied before a network write.
+- Root cause: The current session authorization is not approved to write the exact
+  destination branch, even though `gh auth status` confirms a valid HTTPS login and
+  `origin` points to `draatman/dht-webgui`.
+- Fix: Recorded this commit and blocker locally. A later session with push
+  authorization may run `git push -u origin feat/geoip-live-connections`.
+
 ## 2026-12-13 — No Docker CLI in dev container
 - Error: `docker: command not found` when trying to build the image locally.
 - Root cause: The sandbox image does not ship the Docker engine/socket.
