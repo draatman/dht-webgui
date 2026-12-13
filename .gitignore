@@ -48,6 +48,10 @@ postgres-data/
 /coverage.out
 *.test
 
+# Release build output (published as GitHub Release assets, never committed)
+/dist/
+
+
 # IDEs and editors
 .idea/
 .project

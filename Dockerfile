@@ -13,6 +13,9 @@ RUN npm run build
 # Stage 2: build the Go binary (embeds the web UI dist/).
 FROM golang:1.23.6-alpine3.20 AS build
 
+# VERSION is stamped into the binary; override with --build-arg VERSION=vX.Y.Z.
+ARG VERSION=dev
+
 RUN apk --update add \
     gcc \
     musl-dev \
@@ -23,7 +26,7 @@ COPY --from=webui /webui/dist /build/webui/dist
 
 WORKDIR /build
 
-RUN go build -ldflags "-s -w -X github.com/bitmagnet-io/bitmagnet/internal/version.GitTag=$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
+RUN go build -ldflags "-s -w -X github.com/bitmagnet-io/bitmagnet/internal/version.GitTag=${VERSION}"
 
 # Stage 3: minimal runtime image.
 FROM alpine:3.21
@@ -49,4 +52,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 
 ENTRYPOINT ["bitmagnet"]
 CMD ["worker", "run", "--all"]
+
 
