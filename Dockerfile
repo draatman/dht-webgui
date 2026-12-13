@@ -49,7 +49,7 @@ ENV GEOIP_DIRECTORY=/data/geoip
 EXPOSE 3333 3334/tcp 3334/udp 6881/tcp 6881/udp
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:3333/api/stats || exit 1
+    CMD curl -fsS http://127.0.0.1:3333/api/health || exit 1
 
 ENTRYPOINT ["bitmagnet"]
 CMD ["worker", "run", "--all"]

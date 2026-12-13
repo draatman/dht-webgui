@@ -1,10 +1,16 @@
 package httpserver
 
 type Config struct {
-	LocalAddress string
-	GinMode      string
-	Cors         CorsConfig
-	Options      []string
+	LocalAddress           string
+	GinMode                string
+	Cors                   CorsConfig
+	Options                []string
+	BasicAuthUsername      string
+	BasicAuthPassword      string
+	BasicAuthRealm         string
+	RateLimitRequests      int
+	RateLimitWindowSeconds int
+	AuditLogEnabled        bool
 }
 
 type CorsConfig struct {
@@ -50,8 +56,12 @@ type CorsConfig struct {
 
 func NewDefaultConfig() Config {
 	return Config{
-		LocalAddress: ":3333",
-		GinMode:      "release",
+		LocalAddress:           ":3333",
+		GinMode:                "release",
+		BasicAuthRealm:         "bitmagnet",
+		RateLimitRequests:      300,
+		RateLimitWindowSeconds: 60,
+		AuditLogEnabled:        false,
 		// todo review
 		Cors: CorsConfig{
 			AllowedOrigins: []string{"*"},

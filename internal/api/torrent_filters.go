@@ -78,8 +78,8 @@ func torrentFilters(c *gin.Context) ([]string, []any) {
 	var args []any
 
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
-		where = append(where, "(t.name ilike ? or exists (select 1 from torrent_files f where f.info_hash = t.info_hash and f.path ilike ?))")
-		args = append(args, "%"+q+"%", "%"+q+"%")
+		where = append(where, "(t.name ilike ? or encode(t.info_hash, 'hex') ilike ? or exists (select 1 from torrent_files f where f.info_hash = t.info_hash and f.path ilike ?) or exists (select 1 from tracker_scrapes ts join trackers tr on tr.id = ts.tracker_id where ts.info_hash = t.info_hash and (tr.url ilike ? or tr.label ilike ?)))")
+		args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%", "%"+q+"%", "%"+q+"%")
 	}
 
 	if pattern := strings.TrimSpace(c.Query("regex")); pattern != "" {

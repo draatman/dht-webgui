@@ -35,6 +35,10 @@ GeoLite*.zip
 /data/redis/
 /data/bitmagnet/
 /data/grafana/
+/data/backups/
+/data/monitoring-secrets/
+/data/caddy/
+/data/caddy-config/
 /data/loki/
 /data/prometheus/
 /data/pyroscope/

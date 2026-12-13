@@ -1,18 +1,41 @@
 <div class="live-log">
   @if (metrics) {
     <div class="metrics">
-      <div class="m"><b>{{ metrics.routingTableSize | number }}</b><label>Routing table</label></div>
-      <div class="m"><b>{{ metrics.packetsPerSecond | number: "1.0-1" }}</b><label>UDP pkt/s</label></div>
-      <div class="m"><b>{{ metrics.infohashesPerMinute | number: "1.0-1" }}</b><label>Infohashes/min</label></div>
-      <div class="m"><b>{{ metrics.metadataFetchPerMinute | number: "1.0-1" }}</b><label>Metadata/min</label></div>
-      <div class="m"><b>{{ (metrics.metadataFetchSuccessRatio * 100) | number: "0.0-0" }}%</b><label>Meta success</label></div>
-      <div class="m"><b>{{ metrics.totalConnections | number }}</b><label>Events</label></div>
-      <div class="m"><b>{{ metrics.uptimeSeconds / 60 | number: "0.0-0" }}m</b><label>Uptime</label></div>
+      <div class="m">
+        <b>{{ metrics.routingTableSize | number }}</b
+        ><label>Routing table</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.packetsPerSecond | number: "1.0-1" }}</b
+        ><label>UDP pkt/s</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.infohashesPerMinute | number: "1.0-1" }}</b
+        ><label>Infohashes/min</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.metadataFetchPerMinute | number: "1.0-1" }}</b
+        ><label>Metadata/min</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.metadataFetchSuccessRatio * 100 | number: "0.0-0" }}%</b
+        ><label>Meta success</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.totalConnections | number }}</b
+        ><label>Events</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.uptimeSeconds / 60 | number: "0.0-0" }}m</b
+        ><label>Uptime</label>
+      </div>
     </div>
   }
 
   <div class="toolbar">
-    <button class="primary" (click)="togglePause()">{{ paused ? "▶ Resume" : "⏸ Pause" }}</button>
+    <button class="primary" (click)="togglePause()">
+      {{ paused ? "▶ Resume" : "⏸ Pause" }}
+    </button>
     <select [(ngModel)]="level" (ngModelChange)="applyFilters()">
       <option value="">All levels</option>
       <option>debug</option>
@@ -27,23 +50,59 @@
       <option>http</option>
       <option>https</option>
     </select>
-    <input placeholder="Search message / IP / infohash / logger" [(ngModel)]="text" (ngModelChange)="applyFilters()" />
+    <select
+      [(ngModel)]="batchMs"
+      (ngModelChange)="setBatchMs()"
+      title="Live update speed"
+    >
+      <option [ngValue]="250">250ms updates</option>
+      <option [ngValue]="500">500ms updates</option>
+      <option [ngValue]="1000">1s updates</option>
+      <option [ngValue]="2000">2s updates</option>
+    </select>
+    <select
+      [(ngModel)]="rowLimit"
+      (ngModelChange)="setRowLimit()"
+      title="Log retention"
+    >
+      <option [ngValue]="1000">1000 lines</option>
+      <option [ngValue]="4000">4000 lines</option>
+      <option [ngValue]="8000">8000 lines</option>
+    </select>
+    <input
+      placeholder="Search message / IP / infohash / logger"
+      [(ngModel)]="text"
+      (ngModelChange)="applyFilters()"
+    />
     <button (click)="clear()">Clear</button>
     <button (click)="export()">Export NDJSON</button>
     <span class="count">{{ filtered.length | number }} lines</span>
     <span class="count">Stream: {{ streamStatus }}</span>
-    @if (historyError) { <span class="count">{{ historyError }}</span> }
+    @if (historyError) {
+      <span class="count">{{ historyError }}</span>
+    }
   </div>
 
-  <cdk-virtual-scroll-viewport itemSize="28" class="stream" (scroll)="onScroll()">
-      <div class="line {{ levelClass(l.level) }}" *cdkVirtualFor="let l of displayed; trackBy: trackById">
-        <span class="t">{{ l.time | date: "HH:mm:ss.SSS" }}</span>
-        <span class="lvl">{{ l.level | uppercase }}</span>
-        <span class="logger">{{ l.logger }}</span>
-        <span class="msg" [title]="l.message">{{ l.message }}</span>
-        @if (l.event) { <span class="tag">{{ l.event }}</span> }
-        @if (l.ip) { <span class="tag ip">{{ l.ip }}</span> }
-      </div>
+  <cdk-virtual-scroll-viewport
+    itemSize="28"
+    class="stream"
+    (scroll)="onScroll()"
+  >
+    <div
+      class="line {{ levelClass(l.level) }}"
+      *cdkVirtualFor="let l of displayed; trackBy: trackById"
+    >
+      <span class="t">{{ l.time | date: "HH:mm:ss.SSS" }}</span>
+      <span class="lvl">{{ l.level | uppercase }}</span>
+      <span class="logger">{{ l.logger }}</span>
+      <span class="msg" [title]="l.message">{{ l.message }}</span>
+      @if (l.event) {
+        <span class="tag">{{ l.event }}</span>
+      }
+      @if (l.ip) {
+        <span class="tag ip">{{ l.ip }}</span>
+      }
+    </div>
   </cdk-virtual-scroll-viewport>
   @if (filtered.length === 0) {
     <p class="empty">No matching activity yet.</p>

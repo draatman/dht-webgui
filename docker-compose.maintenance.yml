@@ -1,0 +1,20 @@
+services:
+  postgres-cleanup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - PGHOST=postgres
+      - PGUSER=postgres
+      - PGPASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - PGDATABASE=bitmagnet
+      - CLEANUP_INTERVAL_SECONDS=${CLEANUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./scripts/cleanup-postgres.sql:/cleanup.sql:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        while true; do
+          psql --set=ON_ERROR_STOP=1 -f /cleanup.sql
+          sleep "$${CLEANUP_INTERVAL_SECONDS}"
+        done

@@ -105,7 +105,7 @@ order by t.created_at asc, t.id asc`
 			LastError:     strPtr(r.LastError),
 			Label:         strPtr(r.Label),
 		}
-		t.Healthy = t.LastError == "" && t.Status == "enabled"
+		t.Healthy = t.LastScrapedAt != 0 && t.LastError == "" && t.Status == "enabled"
 
 		out = append(out, t)
 	}

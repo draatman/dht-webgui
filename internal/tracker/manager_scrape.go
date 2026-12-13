@@ -2,10 +2,12 @@ package tracker
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/events"
+	"gorm.io/gorm"
 )
 
 // Scrape scrapes a single infohash against all enabled trackers.
@@ -32,7 +34,9 @@ func (m *manager) Scrape(infoHash string) ([]TorrentTrackerScrape, error) {
 
 		res := m.scrapeOne(context.Background(), t, ih)
 		results = append(results, res)
-		m.persistScrape(infoHash, res)
+		if err := m.persistScrape(infoHash, res); err != nil {
+			return nil, fmt.Errorf("persist tracker scrape: %w", err)
+		}
 	}
 
 	return results, nil
@@ -72,15 +76,15 @@ func (m *manager) scrapeOne(ctx context.Context, t Tracker, infohash [20]byte) T
 	return out
 }
 
-func (m *manager) persistScrape(infoHash string, res TorrentTrackerScrape) {
+func (m *manager) persistScrape(infoHash string, res TorrentTrackerScrape) error {
 	db, err := m.gorm()
 	if err != nil {
-		return
+		return err
 	}
 
 	raw, err := decodeInfoHash(infoHash)
 	if err != nil {
-		return
+		return err
 	}
 
 	var errVal any
@@ -90,18 +94,22 @@ func (m *manager) persistScrape(infoHash string, res TorrentTrackerScrape) {
 
 	now := time.Now()
 
-	_ = db.Exec(`
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`
 insert into tracker_scrapes (tracker_id, info_hash, seeders, leechers, completed, peers_found, error, scraped_at)
 select ?, t.info_hash, ?, ?, ?, ?, ?, ?
 from torrents t where t.info_hash = ?
 on conflict (tracker_id, info_hash) do update set
   seeders = excluded.seeders, leechers = excluded.leechers, completed = excluded.completed,
   peers_found = excluded.peers_found, error = excluded.error, scraped_at = excluded.scraped_at`,
-		res.TrackerID, res.Seeders, res.Leechers, res.Completed, res.PeersFound, errVal,
-		now, raw).Error
+			res.TrackerID, res.Seeders, res.Leechers, res.Completed, res.PeersFound, errVal,
+			now, raw).Error; err != nil {
+			return err
+		}
 
-	_ = db.Exec(`update trackers set last_scraped_at = ?, last_error = ?, updated_at = ? where id = ?`,
-		now, errVal, now, res.TrackerID).Error
+		return tx.Exec(`update trackers set last_scraped_at = ?, last_error = ?, updated_at = ? where id = ?`,
+			now, errVal, now, res.TrackerID).Error
+	})
 }
 
 // Peers queries enabled trackers for peers of an infohash, publishing them to

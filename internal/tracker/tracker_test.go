@@ -1,6 +1,20 @@
 package tracker
 
-import "testing"
+import (
+	"errors"
+	"testing"
+
+	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
+	"gorm.io/gorm"
+)
+
+func TestPersistScrapeReturnsDatabaseFailure(t *testing.T) {
+	want := errors.New("database unavailable")
+	m := &manager{db: lazy.New(func() (*gorm.DB, error) { return nil, want })}
+	if err := m.persistScrape("0123456789abcdef0123456789abcdef01234567", TorrentTrackerScrape{}); !errors.Is(err, want) {
+		t.Fatalf("got %v, want %v", err, want)
+	}
+}
 
 func TestValidTrackerURL(t *testing.T) {
 	cases := map[string]bool{

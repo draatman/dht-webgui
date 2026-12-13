@@ -49,9 +49,14 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   eventFilter = "";
   textFilter = "";
   sourceFilter: "all" | "dht" | "tracker" = "all";
+  protocolFilter = "";
+  countryFilter = "";
+  asnFilter = "";
 
   paused = false;
   colorMode: "dots" | "heat" = "dots";
+  batchMs = 500;
+  rowLimit = 1500;
 
   trafficHeight = 40; // percent of the page
 
@@ -66,13 +71,21 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   private metricsTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
+    const savedBatch = Number(
+      localStorage.getItem("bitmagnet:traffic:batchMs"),
+    );
+    if ([250, 500, 1000, 2000].includes(savedBatch)) this.batchMs = savedBatch;
+    const savedLimit = Number(
+      localStorage.getItem("bitmagnet:traffic:rowLimit"),
+    );
+    if ([500, 1500, 4000].includes(savedLimit)) this.rowLimit = savedLimit;
     this.subscriptions.add(
       this.api.connections({ limit: 400 }).subscribe({
         next: (res) => {
           this.connections = mergeNewestById(
             this.connections,
             res.connections,
-            MAX_ROWS,
+            this.rowLimit,
           );
           this.applyFilters();
         },
@@ -93,17 +106,7 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
           if (this.pending.length > MAX_ROWS) this.pending.shift();
         }),
     );
-    this.zone.runOutsideAngular(() => {
-      this.flushTimer = setInterval(() => {
-        if (!this.pending.length) return;
-        const batch = this.pending.splice(0);
-        this.zone.run(() => {
-          if (this.paused) return;
-          this.connections = mergeNewestById(this.connections, batch, MAX_ROWS);
-          this.applyFilters();
-        });
-      }, 500);
-    });
+    this.startBatchTimer();
 
     this.loadMetrics();
     this.metricsTimer = setInterval(() => this.loadMetrics(), 3000);
@@ -113,6 +116,36 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
     this.subscriptions.unsubscribe();
     if (this.flushTimer) clearInterval(this.flushTimer);
     if (this.metricsTimer) clearInterval(this.metricsTimer);
+  }
+
+  setBatchMs() {
+    if (this.flushTimer) clearInterval(this.flushTimer);
+    localStorage.setItem("bitmagnet:traffic:batchMs", String(this.batchMs));
+    this.startBatchTimer();
+  }
+
+  setRowLimit() {
+    localStorage.setItem("bitmagnet:traffic:rowLimit", String(this.rowLimit));
+    this.connections = mergeNewestById(this.connections, [], this.rowLimit);
+    this.applyFilters();
+  }
+
+  private startBatchTimer() {
+    this.zone.runOutsideAngular(() => {
+      this.flushTimer = setInterval(() => {
+        if (!this.pending.length) return;
+        const batch = this.pending.splice(0);
+        this.zone.run(() => {
+          if (this.paused) return;
+          this.connections = mergeNewestById(
+            this.connections,
+            batch,
+            this.rowLimit,
+          );
+          this.applyFilters();
+        });
+      }, this.batchMs);
+    });
   }
 
   private loadMetrics() {
@@ -128,6 +161,23 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
       if (this.sourceFilter !== "all" && c.source !== this.sourceFilter)
         return false;
       if (this.eventFilter && c.event !== this.eventFilter) return false;
+      if (
+        this.protocolFilter &&
+        c.protocol.toLowerCase() !== this.protocolFilter.toLowerCase()
+      )
+        return false;
+      if (
+        this.countryFilter &&
+        (c.geo?.countryCode ?? "").toUpperCase() !==
+          this.countryFilter.trim().toUpperCase()
+      )
+        return false;
+      if (
+        this.asnFilter &&
+        String(c.geo?.asn ?? "").replace(/^0$/, "") !==
+          this.asnFilter.trim().replace(/^AS/i, "")
+      )
+        return false;
       if (!text) return true;
       return (
         c.ip.toLowerCase().includes(text) ||

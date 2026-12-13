@@ -1,9 +1,6 @@
 package events
 
-import (
-	"sync"
-	"time"
-)
+import "time"
 
 // Stats returns the current crawl metrics snapshot.
 func (b *bus) Stats() CrawlMetrics {
@@ -29,7 +26,7 @@ func (b *bus) Stats() CrawlMetrics {
 		MetadataFetchPerMinute:    metaOK,
 		MetadataFetchSuccessRatio: ratio,
 		TotalConnections:          b.totalConnections.Load(),
-		TotalInfohashes:           countSyncMap(&b.infohashSeen),
+		TotalInfohashes:           b.totalInfohashes.Load(),
 		TotalMetadataFetches:      b.totalMetadataOK.Load(),
 		TrackerPeers:              b.trackerPeers.Load(),
 		TrackedIPs:                b.stats.size(),
@@ -100,18 +97,6 @@ func sumBuckets(a, b map[int64]uint64, now time.Time, windowSec int64) (uint64, 
 	}
 
 	return sumA, sumB
-}
-
-func countSyncMap(m *sync.Map) uint64 {
-	var n uint64
-
-	m.Range(func(_, _ any) bool {
-		n++
-
-		return true
-	})
-
-	return n
 }
 
 // sweep periodically trims rate buckets, the IP store and torrent refs.

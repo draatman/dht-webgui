@@ -2,28 +2,56 @@
   <!-- Metrics strip -->
   @if (metrics) {
     <div class="metrics">
-      <div class="m"><b>{{ metrics.routingTableSize | number }}</b><label>Routing table</label></div>
-      <div class="m"><b>{{ metrics.packetsPerSecond | number: "1.0-1" }}</b><label>UDP pkt/s</label></div>
-      <div class="m"><b>{{ metrics.infohashesPerMinute | number: "1.0-1" }}</b><label>Infohashes/min</label></div>
-      <div class="m"><b>{{ metrics.metadataFetchPerMinute | number: "1.0-1" }}</b><label>Metadata/min</label></div>
-      <div class="m"><b>{{ metrics.metadataFetchSuccessRatio * 100 | number: "0.0-0" }}%</b><label>Meta success</label></div>
-      <div class="m"><b>{{ metrics.trackedIPs | number }}</b><label>Tracked IPs</label></div>
-      <div class="m"><b>{{ metrics.trackerPeers | number }}</b><label>Tracker peers</label></div>
-      <div class="m"><b>{{ metrics.totalInfohashes | number }}</b><label>Infohashes</label></div>
+      <div class="m">
+        <b>{{ metrics.routingTableSize | number }}</b
+        ><label>Routing table</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.packetsPerSecond | number: "1.0-1" }}</b
+        ><label>UDP pkt/s</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.infohashesPerMinute | number: "1.0-1" }}</b
+        ><label>Infohashes/min</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.metadataFetchPerMinute | number: "1.0-1" }}</b
+        ><label>Metadata/min</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.metadataFetchSuccessRatio * 100 | number: "0.0-0" }}%</b
+        ><label>Meta success</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.trackedIPs | number }}</b
+        ><label>Tracked IPs</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.trackerPeers | number }}</b
+        ><label>Tracker peers</label>
+      </div>
+      <div class="m">
+        <b>{{ metrics.totalInfohashes | number }}</b
+        ><label>Infohashes</label>
+      </div>
     </div>
   }
 
-  <div class="split" [style.grid-template-rows]="'1fr 8px ' + trafficHeight + '%'">
+  <div
+    class="split"
+    [style.grid-template-rows]="'1fr 8px ' + trafficHeight + '%'"
+  >
     <!-- Map + inspector -->
     <div class="map-row">
       <div class="map-wrap">
-        <app-world-map
-          [connections]="filtered"
-          [colorMode]="colorMode"
-        />
+        <app-world-map [connections]="filtered" [colorMode]="colorMode" />
         <div class="map-controls">
-          <button (click)="togglePause()">{{ paused ? "Resume" : "Pause" }}</button>
-          <button (click)="toggleColorMode()">{{ colorMode === "dots" ? "Heat map" : "Dots" }}</button>
+          <button (click)="togglePause()">
+            {{ paused ? "Resume" : "Pause" }}
+          </button>
+          <button (click)="toggleColorMode()">
+            {{ colorMode === "dots" ? "Heat map" : "Dots" }}
+          </button>
         </div>
       </div>
 
@@ -61,8 +89,48 @@
           <option>BEP 9 metadata_fetch: failure</option>
           <option>Tracker peer</option>
         </select>
+        <select [(ngModel)]="protocolFilter" (ngModelChange)="applyFilters()">
+          <option value="">All protocols</option>
+          <option value="udp">UDP</option>
+          <option value="tcp">TCP</option>
+          <option value="http">HTTP</option>
+          <option value="https">HTTPS</option>
+        </select>
+        <input
+          class="filter"
+          placeholder="Country code"
+          [(ngModel)]="countryFilter"
+          (ngModelChange)="applyFilters()"
+        />
+        <input
+          class="filter"
+          placeholder="ASN"
+          [(ngModel)]="asnFilter"
+          (ngModelChange)="applyFilters()"
+        />
+        <select
+          [(ngModel)]="batchMs"
+          (ngModelChange)="setBatchMs()"
+          title="Live update speed"
+        >
+          <option [ngValue]="250">250ms updates</option>
+          <option [ngValue]="500">500ms updates</option>
+          <option [ngValue]="1000">1s updates</option>
+          <option [ngValue]="2000">2s updates</option>
+        </select>
+        <select
+          [(ngModel)]="rowLimit"
+          (ngModelChange)="setRowLimit()"
+          title="Traffic history limit"
+        >
+          <option [ngValue]="500">500 rows</option>
+          <option [ngValue]="1500">1500 rows</option>
+          <option [ngValue]="4000">4000 rows</option>
+        </select>
         <span class="count">{{ filtered.length | number }} events</span>
-        @if (feedError) { <span class="count">{{ feedError }}</span> }
+        @if (feedError) {
+          <span class="count">{{ feedError }}</span>
+        }
       </div>
 
       <div class="table-head">
@@ -76,7 +144,11 @@
         <span>Torrent / Infohash</span>
       </div>
 
-      <cdk-virtual-scroll-viewport itemSize="34" class="table-body" (scroll)="onTrafficScroll()">
+      <cdk-virtual-scroll-viewport
+        itemSize="34"
+        class="table-body"
+        (scroll)="onTrafficScroll()"
+      >
         <div
           class="row"
           *cdkVirtualFor="let c of filtered; trackBy: trackById"
@@ -91,7 +163,9 @@
           <span class="city">{{ c.geo?.city || "-" }}</span>
           <span class="isp" [title]="c.geo?.isp">
             {{ c.geo?.isp || c.geo?.asnOrg || "-" }}
-            @if (c.geo?.asn) { <em>AS{{ c.geo?.asn }}</em> }
+            @if (c.geo?.asn) {
+              <em>AS{{ c.geo?.asn }}</em>
+            }
           </span>
           <span class="event {{ eventClass(c.event) }}">{{ c.event }}</span>
           <span class="port">{{ c.port }}</span>

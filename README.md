@@ -65,8 +65,10 @@ curl -fsS http://127.0.0.1:3333/api/stats
 ```
 
 Open `http://127.0.0.1:3333/webui`; remote access requires an SSH tunnel. The UI
-on this branch is unauthenticated. See [docs/INSTALL.md](docs/INSTALL.md) for
-configuration, storage, PostgreSQL, GeoIP, and troubleshooting details.
+can be protected with HTTP basic auth and is configurable for Caddy HTTPS,
+Prometheus/Grafana, backups, rate limiting and audit logs. See
+[docs/INSTALL.md](docs/INSTALL.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md)
+for configuration, storage, PostgreSQL, GeoIP, monitoring and troubleshooting.
 
 This product includes GeoLite Data created by MaxMind, available from
 [https://www.maxmind.com](https://www.maxmind.com).

@@ -35,6 +35,7 @@ func (b *bus) PublishConnection(c Connection) {
 
 	if c.InfoHash != "" {
 		if _, loaded := b.infohashSeen.LoadOrStore(c.InfoHash, struct{}{}); !loaded {
+			b.totalInfohashes.Add(1)
 			b.bumpBucket(b.hashBuckets, 1)
 		}
 	}

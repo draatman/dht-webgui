@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,6 +11,12 @@ import (
 
 // listTorrents implements the Search & Filters tab query API.
 func (h *handlers) listTorrents(c *gin.Context) {
+	offset, err := parseNonNegative(c.Query("offset"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid offset"})
+		return
+	}
+
 	db, err := h.db.Get()
 	if err != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": err.Error()})
@@ -19,13 +26,6 @@ func (h *handlers) listTorrents(c *gin.Context) {
 	limit := intQuery(c, "limit", 50)
 	if limit > 500 {
 		limit = 500
-	}
-
-	offset := 0
-	if raw := c.Query("offset"); raw != "" {
-		if n, e := parseNonNegative(raw); e == nil {
-			offset = n
-		}
 	}
 
 	where, args := torrentFilters(c)
@@ -68,7 +68,9 @@ limit ? offset ?`
 
 	var total int64
 	if err := db.Raw(`select count(*) from torrents t where `+whereClause, args...).Scan(&total).Error; err != nil {
-		total = int64(len(rows))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not count torrents"})
+		h.logger.Errorf("counting torrents: %v", err)
+		return
 	}
 
 	out := make([]torrentRow, 0, len(rows))
@@ -156,8 +158,34 @@ from torrents where info_hash = ?`, raw).Scan(&r).Error; err != nil {
 		"size":      uint64(r.Size),
 		"private":   r.Private,
 		"createdAt": r.CreatedAt.UnixMilli(),
+		"firstSeen": r.CreatedAt.UnixMilli(),
 		"magnet":    magnetLink(infoHash, r.Name),
 	}
+
+	type popularityRow struct {
+		LastSeen *time.Time
+		Seeders  *int
+		Leechers *int
+		Sources  int
+	}
+	var popularity popularityRow
+	if err := db.Raw(`
+select max(s.updated_at) as last_seen,
+       max(s.seeders) as seeders,
+       max(s.leechers) as leechers,
+       count(*) as sources
+from torrents_torrent_sources s
+where s.info_hash = ?`, raw).Scan(&popularity).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not load torrent popularity"})
+		h.logger.Errorf("loading torrent popularity: %v", err)
+		return
+	}
+	if popularity.LastSeen != nil {
+		payload["lastSeen"] = popularity.LastSeen.UnixMilli()
+	}
+	payload["seeders"] = intValue(popularity.Seeders)
+	payload["leechers"] = intValue(popularity.Leechers)
+	payload["sources"] = popularity.Sources
 
 	if r.FilesCount != nil {
 		payload["filesCount"] = *r.FilesCount
@@ -219,7 +247,6 @@ func (h *handlers) getTorrentFiles(c *gin.Context) {
 }
 
 func parseNonNegative(raw string) (int, error) {
-	n := 0
 	if raw == "" {
 		return 0, nil
 	}
@@ -228,9 +255,7 @@ func parseNonNegative(raw string) (int, error) {
 		if r < '0' || r > '9' {
 			return 0, errInvalidInfohash
 		}
-
-		n = n*10 + int(r-'0')
 	}
 
-	return n, nil
+	return strconv.Atoi(raw)
 }

@@ -26,7 +26,7 @@ services:
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=bitmagnet
       # Offline GeoIP databases (hot-reloaded when files change):
       - GEOIP_DIRECTORY=/data/geoip
@@ -34,17 +34,29 @@ services:
       # Tracker scraper (BEP 15 UDP + BEP 3/48 HTTP):
       - TRACKER_ENABLED=true
       - TRACKER_SCRAPE_INTERVAL=60m
+      # Optional application security and auditing:
+      - HTTP_SERVER_BASIC_AUTH_USERNAME=${HTTP_SERVER_BASIC_AUTH_USERNAME:-}
+      - HTTP_SERVER_BASIC_AUTH_PASSWORD=${HTTP_SERVER_BASIC_AUTH_PASSWORD:-}
+      - HTTP_SERVER_BASIC_AUTH_REALM=${HTTP_SERVER_BASIC_AUTH_REALM:-bitmagnet}
+      - HTTP_SERVER_RATE_LIMIT_REQUESTS=${HTTP_SERVER_RATE_LIMIT_REQUESTS:-300}
+      - HTTP_SERVER_RATE_LIMIT_WINDOW_SECONDS=${HTTP_SERVER_RATE_LIMIT_WINDOW_SECONDS:-60}
+      - HTTP_SERVER_AUDIT_LOG_ENABLED=${HTTP_SERVER_AUDIT_LOG_ENABLED:-false}
     volumes:
       - ./data/geoip:/data/geoip
       - ./data/bitmagnet:/root/.local/share/bitmagnet
     command: ["worker", "run", "--all"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
 
   postgres:
     image: postgres:16-alpine
     container_name: bitmagnet-postgres
     restart: unless-stopped
     environment:
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=bitmagnet
       - PGUSER=postgres
     volumes:

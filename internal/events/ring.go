@@ -60,21 +60,25 @@ func (r *ring[T]) snapshot(limit int) []T {
 // windowSince returns items with a timestamp >= cutoff, newest first. The
 // timestampFn extracts a unix-millisecond time from an item.
 func (r *ring[T]) windowSince(cutoffMs int64, timestampFn func(T) int64, limit int) []T {
-	all := r.snapshot(0)
-	out := make([]T, 0, len(all))
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 
-	for _, it := range all {
-		if timestampFn(it) < cutoffMs {
-			break
-		}
-
-		out = append(out, it)
-
-		if limit > 0 && len(out) >= limit {
-			break
-		}
+	count := r.size
+	if limit > 0 && limit < count {
+		count = limit
 	}
-
+	out := make([]T, 0, count)
+	idx := (r.head - 1 + len(r.items)) % len(r.items)
+	for i := 0; i < r.size; i++ {
+		item := r.items[idx]
+		if timestampFn(item) >= cutoffMs {
+			out = append(out, item)
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+		idx = (idx - 1 + len(r.items)) % len(r.items)
+	}
 	return out
 }
 

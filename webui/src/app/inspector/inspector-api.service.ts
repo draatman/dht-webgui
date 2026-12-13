@@ -85,6 +85,10 @@ export class InspectorApi {
     ip?: string;
     infoHash?: string;
     event?: string;
+    protocol?: string;
+    source?: string;
+    country?: string;
+    asn?: string;
   }): Observable<{ connections: Connection[] }> {
     return this.http.get<{ connections: Connection[] }>(
       this.url("/connections"),

@@ -14,6 +14,60 @@ Format:
 
 ---
 
+## 2026-12-13 — Recent connection history omitted valid events
+- Error: A recent event could be missing from the initial live connection
+  history when an older timestamp appeared after it in insertion order.
+- Root cause: The ring history scan assumed timestamps were monotonically
+  ordered, which is not guaranteed for concurrent producers or supplied
+  event times. It also copied the entire ring before applying the limit.
+- Fix: Scan retained entries in insertion order and filter each timestamp;
+  stop only when the requested number of matches is reached. Regression
+  tests cover out-of-order timestamps, cutoff boundaries, wrapping and limits.
+  The full Go suite and event/API race tests passed.
+
+## Code review — Go validation restored; integration remains open
+- Error: Go formatting and targeted race tests were not completed. The first
+  formatting attempt found two test functions accidentally nested inside
+  other functions; these have been moved to package scope. The next combined
+  formatting/test command was denied by session authorization and was not
+  retried.
+- Resolution: After authorization, the modified Go files were formatted, and
+  `go test ./...` and the targeted API/event/tracker/HTTP race tests passed.
+- Follow-up: Exercise tracker persistence and torrent queries against a
+  disposable PostgreSQL instance; these SQL changes have not been
+  integration-tested.
+
+## Code review — review findings and remaining risks
+- History limits could trigger large allocations; torrent offsets could
+  overflow; and count-query failures could return incorrect totals. Local fixes
+  bound the limit, return HTTP 400 for malformed or overflowing offsets, and
+  return a server error on count failure. A handler-level regression test and
+  the full Go suite passed.
+- Tracker filtering previously searched torrent source text rather than
+  tracker URLs. It now searches recorded tracker associations, which excludes
+  torrents with no stored scrape. Tracker health no longer counts untested
+  trackers as healthy; scrape writes are transactional and failures propagate.
+- Distinct-infohash stats previously scanned the entire hash map on every
+  request. A cumulative atomic count removes that scan, but the underlying map
+  still grows with unique hashes and needs a bounded or persistent design.
+- Basic-auth requests with a mismatched `Origin` are now rejected, but missing
+  origins are allowed and the check does not provide complete CSRF protection.
+  Authentication and reverse-proxy settings need further security review and
+  end-to-end testing before public deployment.
+- The repository-wide review is incomplete. Automatic alerts, GeoIP download
+  logs, configuration import/export, resource dashboards, IPv6 configuration,
+  and complete Compose and backup/restore integration remain outstanding.
+
+## 2026-12-13 — Security and operations implementation
+- Error: Docker Compose integration and backup/restore testing were not run.
+- Root cause: No Compose plugin is installed; downloading a standalone binary
+  and running the isolated backup test were denied. No credentials were used.
+- Follow-up: The malformed GeoIP test was repaired and the full Go suite now
+  passes. Docker image build and Angular checks passed. Validate the Compose
+  overlays and perform a real backup/restore before deployment.
+- Safety: Scheduled maintenance now only vacuums; backups are not pruned
+  automatically. Automated alerting remains unimplemented.
+
 ## 2026-12-13 — Empty live activity log and fast-moving feeds
 - Error: The Live Log stayed empty and activity/map updates were difficult to
   follow at high event rates.
@@ -22,9 +76,8 @@ Format:
 - Fix: Publish connection activity as log entries, batch UI updates, limit map
   animations, virtualize log rows, and pause feeds when scrolling to history.
   The log shows activity events, not the complete application log.
-- Verification limitation: The full Go suite is blocked by the existing local
-  syntax error in `internal/api/geoip_test.go`; a previous authorization
-  denied modifying that file. Browser verification used simulated SSE data.
+- Verification limitation: Browser verification used simulated SSE data. The
+  subsequently repaired GeoIP test no longer blocks the full Go suite.
 
 ## 2026-12-13 — npm 10 lockfile mismatch (resolved locally)
 - Error: npm 10 reports missing `@angular/core@17.2.0` in the lockfile. The

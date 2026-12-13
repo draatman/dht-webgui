@@ -36,9 +36,21 @@ func New(p Params) Result {
 			"http_server",
 			fx.Hook{
 				OnStart: func(context.Context) error {
+					if (p.Config.BasicAuthUsername == "") != (p.Config.BasicAuthPassword == "") {
+						return fmt.Errorf("http server basic auth requires both username and password")
+					}
+					if p.Config.RateLimitRequests < 0 || (p.Config.RateLimitRequests > 0 && p.Config.RateLimitWindowSeconds <= 0) {
+						return fmt.Errorf("invalid http server rate limit configuration")
+					}
 					gin.SetMode(p.Config.GinMode)
 					g := gin.New()
+					if err := g.SetTrustedProxies(nil); err != nil {
+						return err
+					}
 					g.Use(ginzap.Ginzap(p.Logger.Named("gin"), time.RFC3339, true), gin.Recovery())
+					g.Use(auditLogMiddleware(p.Config.AuditLogEnabled, p.Logger))
+					g.Use(newRateLimiter(p.Config.RateLimitRequests, time.Duration(p.Config.RateLimitWindowSeconds)*time.Second).middleware())
+					g.Use(basicAuthMiddleware(p.Config.BasicAuthUsername, p.Config.BasicAuthPassword, p.Config.BasicAuthRealm))
 					options, optionsErr := resolveOptions(p.Config.Options, p.Options)
 					if optionsErr != nil {
 						return optionsErr

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/events"
@@ -119,6 +120,10 @@ func (h *handlers) listConnections(c *gin.Context) {
 	ip := c.Query("ip")
 	infohash := c.Query("infoHash")
 	event := c.Query("event")
+	protocol := strings.ToLower(c.Query("protocol"))
+	source := strings.ToLower(c.Query("source"))
+	country := strings.ToUpper(c.Query("country"))
+	asn := c.Query("asn")
 
 	conns := h.events.Connections(limit * 4)
 	out := make([]geoConnection, 0, limit)
@@ -135,8 +140,25 @@ func (h *handlers) listConnections(c *gin.Context) {
 		if event != "" && conn.Event != event {
 			continue
 		}
+		if protocol != "" && !strings.EqualFold(conn.Protocol, protocol) {
+			continue
+		}
+		if source != "" && !strings.EqualFold(conn.Source, source) {
+			continue
+		}
 
-		out = append(out, h.decorate(conn))
+		decorated := h.decorate(conn)
+		if country != "" && !strings.EqualFold(decorated.Geo.CountryCode, country) {
+			continue
+		}
+		if asn != "" {
+			want, err := strconv.ParseUint(strings.TrimPrefix(strings.ToLower(asn), "as"), 10, 32)
+			if err != nil || decorated.Geo.ASN != uint(want) {
+				continue
+			}
+		}
+
+		out = append(out, decorated)
 
 		if len(out) >= limit {
 			break
@@ -164,6 +186,7 @@ func (h *handlers) topIPs(c *gin.Context) {
 }
 
 func intQuery(c *gin.Context, key string, def int) int {
+	const maxLimit = 10000
 	raw := c.Query(key)
 	if raw == "" {
 		return def
@@ -174,6 +197,9 @@ func intQuery(c *gin.Context, key string, def int) int {
 		return def
 	}
 
+	if v > maxLimit {
+		return maxLimit
+	}
 	return v
 }
 

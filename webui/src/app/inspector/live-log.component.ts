@@ -37,6 +37,8 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   filtered: LogEntry[] = [];
   displayed: LogEntry[] = [];
   paused = false;
+  batchMs = 500;
+  rowLimit = 4000;
   streamStatus: StreamStatus = "connecting";
   historyError = "";
 
@@ -54,10 +56,14 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   private autoScrolling = false;
 
   ngOnInit() {
+    const savedBatch = Number(localStorage.getItem("bitmagnet:log:batchMs"));
+    if ([250, 500, 1000, 2000].includes(savedBatch)) this.batchMs = savedBatch;
+    const savedLimit = Number(localStorage.getItem("bitmagnet:log:rowLimit"));
+    if ([1000, 4000, 8000].includes(savedLimit)) this.rowLimit = savedLimit;
     this.subscriptions.add(
       this.api.logs(800).subscribe({
         next: (res) => {
-          this.logs = mergeNewestById(this.logs, res.logs, MAX_LOGS);
+          this.logs = mergeNewestById(this.logs, res.logs, this.rowLimit);
           this.applyFilters();
         },
         error: () => (this.historyError = "Could not load log history."),
@@ -74,17 +80,7 @@ export class LiveLogComponent implements OnInit, OnDestroy {
           if (this.pending.length > MAX_LOGS) this.pending.shift();
         }),
     );
-    this.zone.runOutsideAngular(() => {
-      this.timer = setInterval(() => {
-        if (!this.pending.length) return;
-        const batch = this.pending.splice(0);
-        this.zone.run(() => {
-          if (this.paused) return;
-          this.logs = mergeNewestById(this.logs, batch, MAX_LOGS);
-          this.applyFilters();
-        });
-      }, 500);
-    });
+    this.startBatchTimer();
 
     this.loadMetrics();
     this.metricsTimer = setInterval(() => this.loadMetrics(), 3000);
@@ -95,6 +91,32 @@ export class LiveLogComponent implements OnInit, OnDestroy {
     if (this.timer) clearInterval(this.timer);
     if (this.metricsTimer) clearInterval(this.metricsTimer);
     if (this.scrollFrame !== undefined) cancelAnimationFrame(this.scrollFrame);
+  }
+
+  setBatchMs() {
+    if (this.timer) clearInterval(this.timer);
+    localStorage.setItem("bitmagnet:log:batchMs", String(this.batchMs));
+    this.startBatchTimer();
+  }
+
+  setRowLimit() {
+    localStorage.setItem("bitmagnet:log:rowLimit", String(this.rowLimit));
+    this.logs = mergeNewestById(this.logs, [], this.rowLimit);
+    this.applyFilters();
+  }
+
+  private startBatchTimer() {
+    this.zone.runOutsideAngular(() => {
+      this.timer = setInterval(() => {
+        if (!this.pending.length) return;
+        const batch = this.pending.splice(0);
+        this.zone.run(() => {
+          if (this.paused) return;
+          this.logs = mergeNewestById(this.logs, batch, this.rowLimit);
+          this.applyFilters();
+        });
+      }, this.batchMs);
+    });
   }
 
   private loadMetrics() {

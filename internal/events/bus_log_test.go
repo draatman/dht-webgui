@@ -59,3 +59,22 @@ func TestPublishWhileUnsubscribing(t *testing.T) {
 	}()
 	wg.Wait()
 }
+
+func TestStatsCountDistinctInfohashesConcurrently(t *testing.T) {
+	b := NewBus()
+	defer b.Stop()
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				b.PublishConnection(Connection{InfoHash: fmt.Sprintf("hash-%d", j)})
+			}
+		}()
+	}
+	wg.Wait()
+	if got := b.Stats().TotalInfohashes; got != 20 {
+		t.Fatalf("distinct hashes = %d, want 20", got)
+	}
+}

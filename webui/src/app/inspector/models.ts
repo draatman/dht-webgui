@@ -167,6 +167,11 @@ export interface TorrentDetail {
   size: number;
   private: boolean;
   createdAt: number;
+  firstSeen?: number;
+  lastSeen?: number;
+  seeders?: number;
+  leechers?: number;
+  sources?: number;
   filesCount?: number;
   pieceLength?: number;
   magnet: string;

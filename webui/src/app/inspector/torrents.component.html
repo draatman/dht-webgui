@@ -9,19 +9,39 @@
         (click)="applyChannel(ch)"
       >
         {{ ch.name }}
-        @if (ch.seenCount !== undefined) { <b>{{ ch.seenCount | number }}</b> }
+        @if (ch.seenCount !== undefined) {
+          <b>{{ ch.seenCount | number }}</b>
+        }
         <span class="rm" (click)="removeChannel(ch, $event)">×</span>
       </button>
     }
-    <button class="channel add" (click)="saveChannel()">+ Save current filter</button>
+    <button class="channel add" (click)="saveChannel()">
+      + Save current filter
+    </button>
   </div>
 
   <!-- Filters -->
   <div class="filters">
-    <input placeholder="Keyword (name & files)" [(ngModel)]="filters.q" (keyup.enter)="search()" />
-    <input placeholder="Regex" [(ngModel)]="filters.regex" (keyup.enter)="search()" />
-    <input placeholder="Include (a,b)" [(ngModel)]="filters.include" (keyup.enter)="search()" />
-    <input placeholder="Exclude (a,b)" [(ngModel)]="filters.exclude" (keyup.enter)="search()" />
+    <input
+      placeholder="Name, infohash, file or tracker"
+      [(ngModel)]="filters.q"
+      (keyup.enter)="search()"
+    />
+    <input
+      placeholder="Regex"
+      [(ngModel)]="filters.regex"
+      (keyup.enter)="search()"
+    />
+    <input
+      placeholder="Include (a,b)"
+      [(ngModel)]="filters.include"
+      (keyup.enter)="search()"
+    />
+    <input
+      placeholder="Exclude (a,b)"
+      [(ngModel)]="filters.exclude"
+      (keyup.enter)="search()"
+    />
     <input placeholder="Min size (bytes)" [(ngModel)]="filters.minSize" />
     <input placeholder="Max size (bytes)" [(ngModel)]="filters.maxSize" />
     <input placeholder="Min files" [(ngModel)]="filters.minFiles" />
@@ -46,7 +66,9 @@
     <span>Page {{ page + 1 }}</span>
     <span class="pager">
       <button [disabled]="page === 0" (click)="prevPage()">‹ Prev</button>
-      <button [disabled]="(page + 1) * pageSize >= total" (click)="nextPage()">Next ›</button>
+      <button [disabled]="(page + 1) * pageSize >= total" (click)="nextPage()">
+        Next ›
+      </button>
     </span>
   </div>
 
@@ -68,7 +90,9 @@
         <span>{{ r.createdAt | date: "yyyy-MM-dd" }}</span>
         <span class="sl">{{ r.seeders }} / {{ r.leechers }}</span>
         <span class="src src-{{ r.source }}">{{ r.source }}</span>
-        <a class="magnet" [href]="r.magnet" (click)="$event.stopPropagation()">🧲</a>
+        <a class="magnet" [href]="r.magnet" (click)="$event.stopPropagation()"
+          >🧲</a
+        >
       </div>
     }
     @if (!loading && rows.length === 0) {
@@ -85,13 +109,47 @@
       </header>
 
       <div class="meta">
-        <div><label>Infohash</label><span class="mono">{{ selected.infoHash }}</span></div>
-        <div><label>Size</label><span>{{ formatBytes(selected.size) }}</span></div>
-        <div><label>Files</label><span>{{ selected.filesCount }}</span></div>
+        <div>
+          <label>Infohash</label
+          ><span class="mono">{{ selected.infoHash }}</span>
+        </div>
+        <div>
+          <label>Size</label><span>{{ formatBytes(selected.size) }}</span>
+        </div>
+        <div>
+          <label>Files</label><span>{{ selected.filesCount }}</span>
+        </div>
         @if (detail?.pieceLength) {
-          <div><label>Piece length</label><span>{{ formatBytes(detail!.pieceLength!) }}</span></div>
+          <div>
+            <label>Piece length</label
+            ><span>{{ formatBytes(detail!.pieceLength!) }}</span>
+          </div>
         }
-        <div><label>Created</label><span>{{ selected.createdAt | date: "medium" }}</span></div>
+        <div>
+          <label>Created</label
+          ><span>{{ selected.createdAt | date: "medium" }}</span>
+        </div>
+        @if (detail?.firstSeen) {
+          <div>
+            <label>First seen</label
+            ><span>{{ detail!.firstSeen! | date: "medium" }}</span>
+          </div>
+        }
+        @if (detail?.lastSeen) {
+          <div>
+            <label>Last seen</label
+            ><span>{{ detail!.lastSeen! | date: "medium" }}</span>
+          </div>
+        }
+        @if (detail?.seeders !== undefined) {
+          <div>
+            <label>Popularity</label
+            ><span
+              >{{ detail!.seeders! }} seeders /
+              {{ detail!.leechers! }} leechers</span
+            >
+          </div>
+        }
         <div><label>Magnet</label><a [href]="selected.magnet">open</a></div>
       </div>
 
@@ -106,7 +164,9 @@
               <span class="fsize">{{ formatBytes(f.size) }}</span>
             </li>
           } @empty {
-            <li class="empty">No file metadata (single file or over threshold)</li>
+            <li class="empty">
+              No file metadata (single file or over threshold)
+            </li>
           }
         </ul>
       </section>
@@ -118,7 +178,13 @@
         </div>
         <table class="trackers">
           <thead>
-            <tr><th>Tracker</th><th>S</th><th>L</th><th>Done</th><th>Error</th></tr>
+            <tr>
+              <th>Tracker</th>
+              <th>S</th>
+              <th>L</th>
+              <th>Done</th>
+              <th>Error</th>
+            </tr>
           </thead>
           <tbody>
             @for (t of detail?.trackers ?? []; track t.trackerId) {
@@ -130,7 +196,9 @@
                 <td class="err">{{ t.error || "-" }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="empty">No tracker scrapes yet</td></tr>
+              <tr>
+                <td colspan="5" class="empty">No tracker scrapes yet</td>
+              </tr>
             }
           </tbody>
         </table>

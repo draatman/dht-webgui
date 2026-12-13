@@ -124,6 +124,7 @@ limit ?`, limit).Scan(&hashes).Error; err != nil {
 		}
 
 		if _, err := m.Scrape(h); err != nil {
+			m.logger.Warnf("scrape cycle failed for infohash %s: %v", h, err)
 			continue
 		}
 	}

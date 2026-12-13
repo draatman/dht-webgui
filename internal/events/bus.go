@@ -79,6 +79,7 @@ type bus struct {
 	totalConnections atomic.Uint64
 	totalMetadataOK  atomic.Uint64
 	trackerPeers     atomic.Uint64
+	totalInfohashes  atomic.Uint64
 
 	// recent activity buckets (second-resolution) for rate calculations
 	pktMu         sync.Mutex

@@ -12,6 +12,70 @@ Workflow rules:
 
 ## Current Status
 
+- **Event history reliability:** corrected `ConnectionsSince` when events
+  have out-of-order timestamps (for example, from concurrent publishers). It
+  now checks every retained event until the requested number of matches is
+  found, rather than stopping at the first old timestamp. The ring is scanned
+  directly under its read lock, avoiding a full-history copy for small results.
+  Regression tests cover an out-of-order timestamp, the inclusive cutoff,
+  result limits and ring wraparound. `go test -race ./internal/events/...
+  ./internal/api/...` and `go test ./...` passed. This does not resolve the
+  separate unbounded distinct-infohash map.
+- **Review in progress:** after authorization, Go formatting, the full Go
+  suite, and focused API/event/tracker/HTTP race tests passed. PostgreSQL and
+  deployment integration tests remain outstanding, so do not consider these
+  changes production-verified.
+- **Review findings and local fixes:** limited history query sizes to 10,000,
+  rejected overflowing pagination offsets, and surfaced failed torrent-count
+  queries instead of returning a misleading total. Tracker keyword search now
+  uses recorded `tracker_scrapes` associations and actual tracker URLs or
+  labels; torrents without a recorded scrape cannot match by tracker.
+- **Pagination regression:** invalid and overflowing offsets now produce
+  HTTP 400 before any database query instead of silently returning page zero.
+  The handler regression and full Go suite passed after this change.
+- **Event and tracker changes:** replaced repeated full-map distinct-infohash
+  scans with an atomic cumulative counter; the map itself still grows without
+  a bound. Tracker health now requires a successful scrape, tracker aggregate
+  errors propagate, scrape persistence is transactional, and cycle errors are
+  logged. The UI column was renamed from “S / L” to “Scrapes”; it represents
+  retained tracker/torrent scrape rows, not seeder/leecher totals.
+- **Authentication review:** authenticated requests carrying a browser
+  `Origin` are rejected when its host differs from the request host. Requests
+  without `Origin` remain allowed, so this is not complete CSRF protection.
+  Added regression cases for origin handling, request limits, pagination,
+  concurrent distinct-hash counting, and tracker database errors.
+- **Latest frontend and script checks:** Angular lint and embedded build pass;
+  shell scripts pass `sh -n`, and staged/unstaged diffs pass `git diff --check`.
+  The embedded UI was regenerated after the tracker label change. These checks
+  do not validate PostgreSQL, actual tracker traffic, or production deployment.
+- **Review scope:** inspected the modified API, event bus, tracker, HTTP
+  security, deployment overlays, and operational scripts. This is not a
+  completed review of every file in the repository. No commits or pushes were
+  made for this review; creating the separate PR branch was previously denied.
+- **Draft scope and limitations:** security and operational changes are
+  unfinished. Automatic alerts, configuration export/import, resource
+  dashboards, IPv6 configuration, GeoIP download logs and end-to-end
+  deployment/backup validation remain outstanding. Do not treat the
+  monitoring, HTTPS or recovery overlays as production-verified.
+- **Earlier checks:** the production Docker image build passed before the
+  latest review edits. Compose and real backup/restore integration were not
+  verified: Compose is missing,
+  and the isolated backup test was denied. The temporary test database
+  container was stopped.
+- **Security and operations (local changes):** added optional HTTP Basic
+  authentication, per-IP rate limiting, audit logging, Caddy HTTPS reverse
+  proxy support, log rotation, PostgreSQL backup/restore/cleanup scripts,
+  deployment automation, and monitoring/Prometheus/Grafana overlays.
+- **Live update controls (local changes):** Map/traffic and Live Log screens
+  now expose update-speed and retention selectors persisted in localStorage.
+  Torrent search also accepts infohash and recorded tracker URL/label text.
+- **Expanded search and detail (local changes):** connection history supports
+  protocol, source, country code and ASN filters. Torrent details include first
+  and last seen, seeders, leechers and source count. Alert helper scripts support
+  Discord, Telegram and host sendmail; maintenance and migration rollback overlays
+  are documented.
+- **Validation:** the malformed GeoIP API test was repaired; see latest checks
+  above for current validation status.
 - **Live activity (local changes):** DHT and other connection events now
   produce activity log entries. Both feeds batch updates every 500 ms, use
   bounded virtual lists, and pause when scrolling into older entries; Resume
@@ -26,8 +90,7 @@ Workflow rules:
 - **Container ZIP tool:** added Alpine `7zip` to the runtime image definition.
   An isolated container extracted the supplied LZMA Country ZIP and set mode
   `0644`; no running service or persistent data was changed. Automatic
-  startup extraction is not implemented, and a local test file still needs
-  correction.
+  startup extraction is not implemented.
 - **Upload permissions:** validated GeoIP uploads are installed as `0644` in
   the configured shared GeoIP directory, matching the updater's file access.
   Direct LZMA ZIP extraction remains blocked; see `ERRORS.md`.
@@ -41,8 +104,8 @@ Workflow rules:
   loopback, preserves BitTorrent port mappings, excludes `.env` files from the
   Docker context, and documents SSH tunnelling and the reported missing-network
   container recovery. The network attachment's underlying cause is unknown.
-- **Incomplete:** automatic startup extraction and the local test syntax error
-  remain unresolved. The successful image build does not verify deployment.
+- **Incomplete:** automatic startup extraction remains unresolved. The
+  successful image build does not verify deployment.
 - **MaxMind updater:** optional Compose overlay runs MaxMind's official
   `geoipupdate` against the existing watched GeoIP directory. See the install
   guide for credentials, update monitoring, attribution, and license obligations.
