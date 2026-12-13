@@ -40,7 +40,7 @@ If pasted commands include characters such as `^[[200~`, remove them before
 running the command.
 
 If the image build fails with `Missing: @angular/core@17.2.0 from lock file`,
-see the [older checkout build fix](docs/INSTALL.md#troubleshooting).
+see the [known build blocker](docs/INSTALL.md#troubleshooting).
 
 ## Verify a source checkout
 
@@ -64,5 +64,6 @@ docker compose -f docker-compose.prod.yml ps
 curl -fsS http://127.0.0.1:3333/api/stats
 ```
 
-Open `http://127.0.0.1:3333/webui`. See [docs/INSTALL.md](docs/INSTALL.md) for
+Open `http://127.0.0.1:3333/webui`; remote access requires an SSH tunnel. The UI
+on this branch is unauthenticated. See [docs/INSTALL.md](docs/INSTALL.md) for
 configuration, storage, PostgreSQL, GeoIP, and troubleshooting details.

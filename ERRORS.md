@@ -14,6 +14,26 @@ Format:
 
 ---
 
+## 2026-12-13 — MaxMind and lockfile investigation blocked
+- Error: Current MaxMind licensing/update documentation could not be fetched;
+  the authoritative lookup was denied. Automatic updates are not implemented.
+- Error: npm 10 reports missing `@angular/core@17.2.0` in the lockfile. The
+  transloco keys manager depends on Angular compiler 17.2.0, whose matching
+  core peer is absent. Offline lock regeneration lacked cached metadata;
+  online regeneration was denied. The Dockerfile now uses `npm ci`, but the
+  Docker build fails at that step with the same missing-peer error.
+- Next step: authorize access to the MaxMind documentation and npm registry,
+  repair the dependency graph and lockfile with the Node 20/npm 10 toolchain,
+  and implement and test updates after checking the current terms.
+
+## 2026-12-13 — App container missing Docker network attachment
+- Error: A user's Bitmagnet container restarted because it could not reach or
+  resolve PostgreSQL; inspection showed no Docker network attachment.
+- Root cause: Unknown. This is separate from the earlier local DNS issue below.
+- Recovery reported by user: Recreating only the Bitmagnet container restored
+  its network attachment and both services became healthy. See the install
+  guide for the Compose command; do not delete the PostgreSQL data.
+
 ## 2026-12-13 — Angular tests fail as root in ChromeHeadless
 - Error: Chrome rejected the Karma launcher because the process ran as root without
   `--no-sandbox`.

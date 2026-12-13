@@ -66,12 +66,12 @@ func (l *loader) Reload() error {
 		l.status.LastError = ""
 		l.status.ReloadCount++
 	}
-	l.mu.Unlock()
 
-	// Close the previous handles only after the swap.
+	// Lookups hold the read lock while using the mapped databases.
 	oldCity.close()
 	oldASN.close()
 	oldCountry.close()
+	l.mu.Unlock()
 
 	if firstErr != nil {
 		return fmt.Errorf("reload: %w", firstErr)
@@ -101,8 +101,8 @@ func (l *loader) Lookup(ip netip.Addr) Location {
 	}
 
 	l.mu.RLock()
+	defer l.mu.RUnlock()
 	city, asn, country := l.city, l.asn, l.country
-	l.mu.RUnlock()
 
 	var loc Location
 

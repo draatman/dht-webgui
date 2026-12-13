@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/maxmind/mmdbwriter"
@@ -218,6 +219,62 @@ func TestLoaderUploadHotReload(t *testing.T) {
 	if _, err := l.Upload("bogus", f); err == nil {
 		t.Errorf("expected error for unknown role")
 	}
+}
+
+func TestInvalidUploadPreservesDatabase(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "GeoLite2-City.mmdb")
+	writeCityDB(t, path)
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l, err := New(Config{Directory: dir, Watch: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Upload("city", bytes.NewBufferString("invalid database")); err == nil {
+		t.Fatal("expected invalid database error")
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("invalid upload replaced the existing database")
+	}
+	if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.City != "Amsterdam" {
+		t.Fatalf("existing database no longer usable: %+v", loc)
+	}
+}
+
+func TestConcurrentLookupAndReload(t *testing.T) {
+	dir := t.TempDir()
+	writeCityDB(t, filepath.Join(dir, "GeoLite2-City.mmdb"))
+	l, err := New(Config{Directory: dir, CacheCapacity: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 100; i++ {
+			if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.City != "Amsterdam" {
+				t.Errorf("lookup during reload: %+v", loc)
+				return
+			}
+		}
+	}()
+	for i := 0; i < 100; i++ {
+		if err := l.Reload(); err != nil {
+			t.Errorf("reload: %v", err)
+			break
+		}
+	}
+	wg.Wait()
 }
 
 func toMMDBMap(in map[string]any) mmdbtype.Map {

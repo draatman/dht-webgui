@@ -18,7 +18,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "3333:3333"       # Web UI + REST/SSE API
+      - "127.0.0.1:3333:3333" # Web UI + REST/SSE API (SSH tunnel for remote access)
       - "3334:3334/tcp"   # BitTorrent TCP
       - "3334:3334/udp"   # BitTorrent UDP / DHT
       - "6881:6881/tcp"   # DHT TCP (BEP 5)

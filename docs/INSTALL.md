@@ -55,15 +55,26 @@ created automatically and migrations run on startup. If the branch cannot be
 found, check that it has been published to GitHub.
 
 **For local testing only:** the included Compose file uses a known PostgreSQL
-password and publishes the app ports on all network interfaces. Do not expose it
-to the internet or an untrusted network; use a firewall and configure appropriate
-credentials before any wider deployment.
+password. The unauthenticated web UI and API bind to `127.0.0.1`; BitTorrent
+ports remain published on all interfaces. Use a firewall and configure
+appropriate credentials before any wider deployment.
 
 ### 3. Open and check the app
 
 Open **[http://localhost:3333/webui/](http://localhost:3333/webui/)** in your
 browser. You can also open **[http://localhost:3333/api/stats](http://localhost:3333/api/stats)**
 to see a JSON status response.
+
+For a remote host, run this on your own computer (not on the server):
+
+```bash
+ssh -L 3333:127.0.0.1:3333 user@server
+```
+
+Keep the SSH session open, then visit `http://127.0.0.1:3333/webui/` locally.
+The UI/API have no authentication on this branch: never expose them directly
+to the internet. Use a different local port such as `3335:127.0.0.1:3333` if
+3333 is already in use on your computer.
 
 From the `dht-webgui` folder, check the containers:
 
@@ -98,25 +109,29 @@ your data; do not delete the PostgreSQL directory to troubleshoot a startup.
 
 - **Docker cannot connect:** start Docker Desktop or the Docker service and rerun
   `docker info`. On Linux, also check your user's Docker permissions.
-- **Build fails with `Missing: @angular/core@17.2.0 from lock file`:** an older
-  checkout uses `npm ci` in the Dockerfile and fails with Node 20's npm. In that
-  checkout, open `Dockerfile` in a text editor and replace
-  `RUN npm ci --no-audit --no-fund` with:
-
-  ```dockerfile
-  RUN PUPPETEER_SKIP_DOWNLOAD=true npm install --legacy-peer-deps --no-audit --no-fund
-  ```
-
-  Save the file, then rerun `docker compose -f docker-compose.prod.yml up -d --build`
-  (use `sudo` if needed). The current Dockerfile already uses the compatible
-  install command; the Puppeteer setting is needed for older checkouts that
-  still include that dependency.
+- **Build fails with `Missing: @angular/core@17.2.0 from lock file`:**
+  the checked-in lockfile requires repair for npm 10 / Node 20. The Dockerfile
+  uses `npm ci`, but a Node 20 Docker build still fails with this error.
+  See `ERRORS.md`; do not treat this branch as deployment-ready.
 - **Port already in use:** another program may be using 3333, 3334 or 6881.
   Stop that program or change the corresponding **host** port in
-  `docker-compose.prod.yml`. For example, `3335:3333` makes the UI available at
+  `docker-compose.prod.yml`. For example, `127.0.0.1:3335:3333` makes the UI available at
   `http://localhost:3335/webui/`.
 - **App does not open or is unhealthy:** run the `ps` and `logs` commands above.
   Check that PostgreSQL is healthy and wait for migrations to complete.
+- **App cannot resolve or reach `postgres`:** first verify PostgreSQL health
+  and inspect the app container's `NetworkSettings.Networks` with
+  `docker inspect bitmagnet-inspector`. If the app has no network attachment,
+  recreating only the app restored connectivity in one reported incident:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml up -d --no-deps --force-recreate bitmagnet
+  docker compose -f docker-compose.prod.yml ps
+  docker compose -f docker-compose.prod.yml logs --tail=100 bitmagnet
+  ```
+
+  This preserves PostgreSQL and its data. The cause of the missing attachment
+  is unknown; inspect Docker daemon logs if it recurs.
 - **No peers or tracker results:** check DNS, internet access and firewall rules.
   Container logs can show failed DNS lookups; allow outbound traffic as needed.
   Inbound UDP ports can improve reach but are not required for this initial test.
@@ -238,6 +253,9 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 Obtain compatible databases from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/)
 or [DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their
 licensing and download instructions.
+Automatic MaxMind downloads are not implemented. Review MaxMind's current terms,
+attribution and update requirements before using its databases; this session
+could not verify them. Never commit credentials or database files.
 
 ---
 
