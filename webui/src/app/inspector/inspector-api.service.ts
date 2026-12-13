@@ -44,7 +44,9 @@ export class InspectorApi {
 
       const handler = (ev: MessageEvent) => {
         try {
-          const data = JSON.parse(ev.data) as T;
+          const rawData: unknown = ev.data;
+          if (typeof rawData !== "string") return;
+          const data = JSON.parse(rawData) as T;
           this.zone.run(() => subscriber.next(data));
         } catch {
           // Ignore malformed frames.
@@ -200,9 +202,7 @@ export class InspectorApi {
   }
 }
 
-function toParams(
-  obj: Record<string, string | number | undefined>,
-): HttpParams {
+function toParams(obj: object): HttpParams {
   let params = new HttpParams();
   for (const [key, value] of Object.entries(obj)) {
     if (value !== undefined && value !== null && value !== "") {

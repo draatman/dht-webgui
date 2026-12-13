@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, inject } from "@angular/core";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -48,7 +49,8 @@ export class TrackersGeoipComponent implements OnInit {
         this.newTrackerLabel = "";
         this.refresh();
       },
-      error: (err) => (this.message = `Error: ${err?.error?.error ?? err.message}`),
+      error: (err: unknown) =>
+        (this.message = `Error: ${httpErrorMessage(err)}`),
     });
   }
 
@@ -84,7 +86,8 @@ export class TrackersGeoipComponent implements OnInit {
         this.geoip = res.status;
         this.message = "GeoIP reloaded";
       },
-      error: (err) => (this.message = `GeoIP reload error: ${err?.error?.error ?? err.message}`),
+      error: (err: unknown) =>
+        (this.message = `GeoIP reload error: ${httpErrorMessage(err)}`),
     });
   }
 
@@ -100,8 +103,8 @@ export class TrackersGeoipComponent implements OnInit {
         this.message = `Uploaded ${file.name} → ${res.path}`;
         this.uploading = false;
       },
-      error: (err) => {
-        this.message = `Upload error: ${err?.error?.error ?? err.message}`;
+      error: (err: unknown) => {
+        this.message = `Upload error: ${httpErrorMessage(err)}`;
         this.uploading = false;
       },
     });
@@ -132,4 +135,22 @@ export class TrackersGeoipComponent implements OnInit {
   trackById(_: number, t: Tracker) {
     return t.id;
   }
+}
+
+function httpErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return error instanceof Error ? error.message : "Unknown error";
+  }
+
+  const body: unknown = error.error;
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "error" in body &&
+    typeof body.error === "string"
+  ) {
+    return body.error;
+  }
+
+  return error.message;
 }

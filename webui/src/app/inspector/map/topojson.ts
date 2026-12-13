@@ -34,10 +34,10 @@ export function decodeArcs(topo: Topology): Ring[] {
     return arc.map((point) => {
       x += point[0];
       y += point[1];
-      return [
-        x * scale[0] + translate[0],
-        y * scale[1] + translate[1],
-      ] as [number, number];
+      return [x * scale[0] + translate[0], y * scale[1] + translate[1]] as [
+        number,
+        number,
+      ];
     });
   });
 }

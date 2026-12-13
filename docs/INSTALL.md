@@ -192,6 +192,36 @@ curl -fsS http://127.0.0.1:3333/api/stats | jq .
 
 The container ships a `HEALTHCHECK` that probes `/api/stats`.
 
+Useful verification commands:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=200 postgres
+docker compose -f docker-compose.prod.yml logs --tail=200 bitmagnet
+curl -fsS http://127.0.0.1:3333/api/stats
+curl -fsSI http://127.0.0.1:3333/webui
+```
+
+The web UI should return HTTP 200 at `/webui`, and `/api/stats` should return
+JSON. A missing Compose v2 plugin is a host prerequisite; install Docker Compose
+or use the Docker CLI equivalents if Compose is unavailable.
+
+Before starting a source build, run:
+
+```bash
+go test ./...
+cd webui
+npm ci --no-audit --no-fund
+npm run lint
+npm test
+npm run build
+cd ..
+go build ./...
+```
+
+For ChromeHeadless under Linux, run Angular tests as a non-root user. Do not
+disable Chrome's sandbox by default.
+
 ---
 
 ## Upgrading

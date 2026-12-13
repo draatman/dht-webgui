@@ -84,7 +84,8 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       this.api.connectionStream().subscribe((conn) => {
         this.connections.unshift(conn);
-        if (this.connections.length > MAX_ROWS) this.connections.length = MAX_ROWS;
+        if (this.connections.length > MAX_ROWS)
+          this.connections.length = MAX_ROWS;
         this.applyFilters();
       });
     }, 3000);
@@ -100,7 +101,8 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   applyFilters() {
     const text = this.textFilter.trim().toLowerCase();
     this.filtered = this.connections.filter((c) => {
-      if (this.sourceFilter !== "all" && c.source !== this.sourceFilter) return false;
+      if (this.sourceFilter !== "all" && c.source !== this.sourceFilter)
+        return false;
       if (this.eventFilter && c.event !== this.eventFilter) return false;
       if (!text) return true;
       return (
@@ -168,7 +170,8 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
       if (event.includes("find_node")) return "ev-findnode";
       return "ev-dht";
     }
-    if (event.startsWith("BEP 9")) return event.includes("failure") ? "ev-fail" : "ev-meta";
+    if (event.startsWith("BEP 9"))
+      return event.includes("failure") ? "ev-fail" : "ev-meta";
     if (event.startsWith("Tracker")) return "ev-tracker";
     return "ev-other";
   }

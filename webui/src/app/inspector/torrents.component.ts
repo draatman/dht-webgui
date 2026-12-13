@@ -2,12 +2,7 @@ import { Component, OnInit, inject } from "@angular/core";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { InspectorApi } from "./inspector-api.service";
-import {
-  Channel,
-  TorrentDetail,
-  TorrentFile,
-  TorrentRow,
-} from "./models";
+import { Channel, TorrentDetail, TorrentFile, TorrentRow } from "./models";
 
 const CHANNELS_KEY = "bitmagnet-inspector-channels";
 
@@ -227,7 +222,9 @@ export class TorrentsComponent implements OnInit {
     return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[u]}`;
   }
 
-  tree(files: TorrentFile[]): Array<{ depth: number; name: string; size: number }> {
+  tree(
+    files: TorrentFile[],
+  ): Array<{ depth: number; name: string; size: number }> {
     return files.map((f) => {
       const depth = f.path.split("/").length - 1;
       const name = f.path.split("/").slice(-1)[0];

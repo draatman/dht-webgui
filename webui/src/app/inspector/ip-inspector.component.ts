@@ -1,4 +1,11 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from "@angular/core";
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from "@angular/core";
 import { DatePipe, DecimalPipe } from "@angular/common";
 import { InspectorApi } from "./inspector-api.service";
 import { IPInspection } from "./models";
@@ -52,12 +59,16 @@ export class IpInspectorComponent implements OnChanges {
 
   eventEntries(): Array<[string, number]> {
     if (!this.inspection) return [];
-    return Object.entries(this.inspection.stats.events).sort((a, b) => b[1] - a[1]);
+    return Object.entries(this.inspection.stats.events).sort(
+      (a, b) => b[1] - a[1],
+    );
   }
 
   portEntries(): Array<[string, number]> {
     if (!this.inspection) return [];
-    return Object.entries(this.inspection.stats.ports).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    return Object.entries(this.inspection.stats.ports)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8);
   }
 
   formatBytes(n?: number): string {

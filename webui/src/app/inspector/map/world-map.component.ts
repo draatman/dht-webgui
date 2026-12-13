@@ -129,7 +129,11 @@ export class WorldMapComponent implements OnInit, OnChanges, OnDestroy {
 
     for (const conn of recent) {
       const geo = conn.geo;
-      if (!geo?.found || geo.latitude === undefined || geo.longitude === undefined) {
+      if (
+        !geo?.found ||
+        geo.latitude === undefined ||
+        geo.longitude === undefined
+      ) {
         continue;
       }
 

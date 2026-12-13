@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from "@angular/core";
+import {
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+} from "@angular/core";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { InspectorApi } from "./inspector-api.service";
@@ -62,8 +68,13 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   applyFilters() {
     const needle = this.text.trim().toLowerCase();
     this.filtered = this.logs.filter((l) => {
-      if (this.level && l.level.toLowerCase() !== this.level.toLowerCase()) return false;
-      if (this.protocol && (l.protocol ?? "").toLowerCase() !== this.protocol.toLowerCase()) return false;
+      if (this.level && l.level.toLowerCase() !== this.level.toLowerCase())
+        return false;
+      if (
+        this.protocol &&
+        (l.protocol ?? "").toLowerCase() !== this.protocol.toLowerCase()
+      )
+        return false;
       if (!needle) return true;
       return (
         l.message.toLowerCase().includes(needle) ||
@@ -85,7 +96,13 @@ export class LiveLogComponent implements OnInit, OnDestroy {
 
   export() {
     const lines = this.filtered.map((l) =>
-      JSON.stringify({ time: new Date(l.time).toISOString(), level: l.level, logger: l.logger, message: l.message, fields: l.fields }),
+      JSON.stringify({
+        time: new Date(l.time).toISOString(),
+        level: l.level,
+        logger: l.logger,
+        message: l.message,
+        fields: l.fields,
+      }),
     );
     const blob = new Blob([lines.join("\n")], { type: "application/x-ndjson" });
     const url = URL.createObjectURL(blob);

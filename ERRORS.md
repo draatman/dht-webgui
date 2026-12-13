@@ -14,6 +14,58 @@ Format:
 
 ---
 
+## 2026-12-13 — Angular tests fail as root in ChromeHeadless
+- Error: Chrome rejected the Karma launcher because the process ran as root without
+  `--no-sandbox`.
+- Root cause: The test environment runs as root, while ChromeHeadless disallows root
+  execution without sandbox-disable flags.
+- Fix: Ran Karma as the non-root `nobody` user with `HOME=/tmp` and
+  `CHROME_BIN=/usr/bin/google-chrome`; all 27 tests passed without disabling Chrome
+  sandbox.
+
+## 2026-12-13 — Angular lint unsafe HTTP data
+- Error: ESLint reported unsafe `any` argument/member access in SSE parsing and tracker
+  GeoIP HTTP error handlers.
+- Root cause: `MessageEvent.data` and HTTP error payloads were passed through `any`.
+- Fix: Narrowed SSE data through `unknown`, added a typed `HttpErrorResponse` helper,
+  and changed query parameter conversion to accept a generic object.
+
+## 2026-12-13 — Docker Compose unavailable; native verification fallback
+- Error: `docker compose -f docker-compose.prod.yml up -d --build` cannot run because
+  neither the Compose plugin nor standalone `docker-compose` is installed.
+- Root cause: Docker Engine is available, but the dev environment has no Compose v2
+  plugin and package/binary installation is blocked by authorization policy.
+- Fix: Documented Compose as a host requirement and use native Docker Engine commands
+  (`docker build`, network + container lifecycle) to verify the image and services
+  without changing system packages.
+
+## 2026-12-13 — Docker npm ci lock mismatch
+- Error: Node 20/npm 10 rejected `npm ci` in the Docker web stage because
+  `package-lock.json` did not contain Angular 18 packages declared by
+  `package.json`.
+- Root cause: The lockfile was stale.
+- Fix: Switched the Docker web stage to `npm install --legacy-peer-deps`, which
+  resolves this Angular/Transloco dependency graph consistently with Node 20/npm 10.
+  The image then built and passed Angular compilation.
+
+## 2026-12-13 — Docker build Puppeteer install download
+- Error: `npm ci` attempted to download Chrome/Chrome Headless Shell from
+  googlechromelabs.github.io.
+- Root cause: Puppeteer runs its browser postinstall even though this stage only
+  builds static Angular assets.
+- Fix: Set `PUPPETEER_SKIP_DOWNLOAD=true` in the Docker web-stage environment.
+
+## 2026-12-13 — Docker native runtime DNS
+- Error: The app initially could not resolve the `postgres` hostname, and later logs
+  showed external DNS warnings for TMDB and DHT bootstrap hosts.
+- Root cause: Docker 127.0.0.11 embedded DNS reported `server misbehaving` in this
+  host environment.
+- Fix: Restarted the app with PostgreSQL's explicit container IP; migrations reached
+  v21, the app became healthy, `/api/stats` returned JSON, `/webui` returned 51,890
+  bytes, and PostgreSQL accepted connections/database query `select 1`.
+- Note: External DHT/TMDB connectivity remains dependent on host DNS/network; it does
+  not block local HTTP/PostgreSQL startup.
+
 ## 2026-12-13 — No Docker CLI in dev container
 - Error: `docker: command not found` when trying to build the image locally.
 - Root cause: The sandbox image does not ship the Docker engine/socket.

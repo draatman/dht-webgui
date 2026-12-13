@@ -16,16 +16,12 @@ export const routes: Routes = [
   {
     path: "search",
     loadComponent: () =>
-      import("./inspector/torrents.component").then(
-        (c) => c.TorrentsComponent,
-      ),
+      import("./inspector/torrents.component").then((c) => c.TorrentsComponent),
   },
   {
     path: "live-log",
     loadComponent: () =>
-      import("./inspector/live-log.component").then(
-        (c) => c.LiveLogComponent,
-      ),
+      import("./inspector/live-log.component").then((c) => c.LiveLogComponent),
   },
   {
     path: "system",

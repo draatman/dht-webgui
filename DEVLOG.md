@@ -12,6 +12,20 @@ Workflow rules:
 
 ## Current Status
 
+- **Session 2026-12-13:** focused web type-safety fixes landed; full Go tests pass,
+  Angular lint passes, Angular unit tests pass 27/27, and the embedded Angular
+  production build passes.
+- **Docker:** Docker Engine is ready. Docker Compose v2/plugin is missing from this
+  host and external binary/system-package installation is blocked; native Docker
+  Engine verification passed:
+  - Image: `bitmagnet-inspector:latest`
+  - PostgreSQL container: `bitmagnet-postgres` accepting connections on port 5432
+  - App container: `bitmagnet-inspector` healthy
+  - Migrations: successfully applied to version 21
+  - Web UI: `http://127.0.0.1:3333/webui` returned 51,890 bytes
+  - Stats API: `http://127.0.0.1:3333/api/stats` returned JSON
+- **GitHub:** HTTPS origin and `gh auth status` are valid for `draatman/dht-webgui`.
+
 - **Branch:** `feat/geoip-live-connections` (fork of `bitmagnet-io/bitmagnet` @ `v0.10.1-beta.1`)
 - **Build health:** ✅ `go build ./...` clean; `go test ./internal/geoip ./internal/tracker` passing;
   Angular production build clean (1.78 MB); full Go binary embeds UI + map asset (65 MB).
