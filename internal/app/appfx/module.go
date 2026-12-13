@@ -1,6 +1,7 @@
 package appfx
 
 import (
+	"github.com/bitmagnet-io/bitmagnet/internal/api"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli/args"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli/hooks"
@@ -30,6 +31,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/telemetry/telemetryfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/tmdb/tmdbfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/torznab/torznabfx"
+	"github.com/bitmagnet-io/bitmagnet/internal/tracker/trackerfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/validation/validationfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/version/versionfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/webui"
@@ -61,6 +63,7 @@ func New() fx.Option {
 		tmdbfx.New(),
 		torznabfx.New(),
 		validationfx.New(),
+		trackerfx.New(),
 		versionfx.New(),
 		workerfx.New(),
 		fx.Provide(
@@ -73,6 +76,7 @@ func New() fx.Option {
 			reprocesscmd.New,
 			processcmd.New,
 			workercmd.New,
+			api.New,
 		),
 		fx.Provide(webui.New),
 		fx.Decorate(migrations.NewDecorator),
