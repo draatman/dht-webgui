@@ -2,7 +2,7 @@
   <mat-toolbar class="toolbar-header">
     @if (breakpoints.sizeAtLeast("Medium")) {
       <h1>
-        <a routerLink="torrents">
+        <a routerLink="connections">
           <mat-icon svgIcon="magnet"></mat-icon>
           <span class="name">bitmagnet</span>
           <app-version />
@@ -11,40 +11,90 @@
       <nav>
         <a
           mat-button
-          routerLink="torrents"
-          #linkTorrents="routerLinkActive"
+          routerLink="connections"
+          #linkConnections="routerLinkActive"
           routerLinkActive
-          [class]="linkTorrents.isActive ? 'active' : ''"
+          [class]="linkConnections.isActive ? 'active' : ''"
         >
-          <mat-icon svgIcon="magnet" />
-          {{ t("routes.torrents") }}
+          <mat-icon>public</mat-icon>
+          Map &amp; Connections
         </a>
         <a
           mat-button
-          routerLink="dashboard"
-          #linkDashboard="routerLinkActive"
+          routerLink="search"
+          #linkSearch="routerLinkActive"
           routerLinkActive
-          [class]="linkDashboard.isActive ? 'active' : ''"
+          [class]="linkSearch.isActive ? 'active' : ''"
         >
-          <mat-icon>dashboard</mat-icon>
-          {{ t("routes.dashboard") }}
+          <mat-icon>search</mat-icon>
+          Search &amp; Filters
+        </a>
+        <a
+          mat-button
+          routerLink="live-log"
+          #linkLog="routerLinkActive"
+          routerLinkActive
+          [class]="linkLog.isActive ? 'active' : ''"
+        >
+          <mat-icon>terminal</mat-icon>
+          Live Log
+        </a>
+        <a
+          mat-button
+          routerLink="system"
+          #linkSystem="routerLinkActive"
+          routerLinkActive
+          [class]="linkSystem.isActive ? 'active' : ''"
+        >
+          <mat-icon>dns</mat-icon>
+          Trackers &amp; GeoIP
         </a>
       </nav>
     } @else {
       <h1>
-        <a routerLink="/torrents">
+        <a routerLink="/connections">
           <mat-icon svgIcon="magnet"></mat-icon>
         </a>
       </h1>
       <button
         mat-icon-button
-        routerLink="dashboard"
-        #linkDashboard="routerLinkActive"
+        routerLink="connections"
+        #linkConnectionsM="routerLinkActive"
         routerLinkActive
-        [class]="linkDashboard.isActive ? 'active' : ''"
-        [matTooltip]="t('routes.dashboard')"
+        [class]="linkConnectionsM.isActive ? 'active' : ''"
+        [matTooltip]="'Map & Connections'"
       >
-        <mat-icon>dashboard</mat-icon>
+        <mat-icon>public</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="search"
+        #linkSearchM="routerLinkActive"
+        routerLinkActive
+        [class]="linkSearchM.isActive ? 'active' : ''"
+        [matTooltip]="'Search & Filters'"
+      >
+        <mat-icon>search</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="live-log"
+        #linkLogM="routerLinkActive"
+        routerLinkActive
+        [class]="linkLogM.isActive ? 'active' : ''"
+        [matTooltip]="'Live Log'"
+      >
+        <mat-icon>terminal</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="system"
+        #linkSystemM="routerLinkActive"
+        routerLinkActive
+        [class]="linkSystemM.isActive ? 'active' : ''"
+        [matTooltip]="'Trackers & GeoIP'"
+      >
+        <mat-icon>dns</mat-icon>
       </button>
     }
     <span class="spacer"></span>

@@ -1,0 +1,51 @@
+<div class="live-log">
+  @if (metrics) {
+    <div class="metrics">
+      <div class="m"><b>{{ metrics.routingTableSize | number }}</b><label>Routing table</label></div>
+      <div class="m"><b>{{ metrics.packetsPerSecond | number: "1.0-1" }}</b><label>UDP pkt/s</label></div>
+      <div class="m"><b>{{ metrics.infohashesPerMinute | number: "1.0-1" }}</b><label>Infohashes/min</label></div>
+      <div class="m"><b>{{ metrics.metadataFetchPerMinute | number: "1.0-1" }}</b><label>Metadata/min</label></div>
+      <div class="m"><b>{{ (metrics.metadataFetchSuccessRatio * 100) | number: "0.0-0" }}%</b><label>Meta success</label></div>
+      <div class="m"><b>{{ metrics.totalConnections | number }}</b><label>Events</label></div>
+      <div class="m"><b>{{ metrics.uptimeSeconds / 60 | number: "0.0-0" }}m</b><label>Uptime</label></div>
+    </div>
+  }
+
+  <div class="toolbar">
+    <button class="primary" (click)="togglePause()">{{ paused ? "▶ Resume" : "⏸ Pause" }}</button>
+    <select [(ngModel)]="level" (ngModelChange)="applyFilters()">
+      <option value="">All levels</option>
+      <option>debug</option>
+      <option>info</option>
+      <option>warn</option>
+      <option>error</option>
+    </select>
+    <select [(ngModel)]="protocol" (ngModelChange)="applyFilters()">
+      <option value="">All protocols</option>
+      <option>udp</option>
+      <option>tcp</option>
+      <option>http</option>
+      <option>https</option>
+    </select>
+    <input placeholder="Search message / IP / infohash / logger" [(ngModel)]="text" (ngModelChange)="applyFilters()" />
+    <button (click)="clear()">Clear</button>
+    <button (click)="export()">Export NDJSON</button>
+    <span class="count">{{ filtered.length | number }} lines</span>
+  </div>
+
+  <div class="stream">
+    @for (l of filtered; track trackById($index, l)) {
+      <div class="line {{ levelClass(l.level) }}">
+        <span class="t">{{ l.time | date: "HH:mm:ss.SSS" }}</span>
+        <span class="lvl">{{ l.level | uppercase }}</span>
+        <span class="logger">{{ l.logger }}</span>
+        <span class="msg">{{ l.message }}</span>
+        @if (l.event) { <span class="tag">{{ l.event }}</span> }
+        @if (l.ip) { <span class="tag ip">{{ l.ip }}</span> }
+      </div>
+    }
+    @if (filtered.length === 0) {
+      <p class="empty">No log lines yet. Crawler activity will appear here.</p>
+    }
+  </div>
+</div>

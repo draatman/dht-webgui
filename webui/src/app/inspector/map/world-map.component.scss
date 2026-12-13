@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 40%, #0b1f2a 0%, #060d13 70%, #03070a 100%);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.world {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ocean {
+  fill: transparent;
+}
+
+.land path {
+  fill: #10222c;
+  stroke: none;
+}
+
+.borders path {
+  fill: none;
+  stroke: #1d3c4a;
+  stroke-width: 0.4;
+  opacity: 0.8;
+}
+
+.server-dot {
+  fill: #ffe066;
+  stroke: #fff;
+  stroke-width: 0.8;
+}
+
+.server-glow {
+  fill: url(#glow);
+  opacity: 0.5;
+}
+
+.pulse {
+  cursor: pointer;
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    opacity: 1;
+    stroke-width: 0.5;
+  }
+  70% {
+    opacity: 0.35;
+    stroke-width: 3;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 4;
+  }
+}
+
+.arc {
+  fill: none;
+  stroke-width: 0.7;
+  stroke-dasharray: 3 5;
+  opacity: 0.55;
+  animation: dash 1.2s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+/* Event colour coding */
+.ev-dht,
+.ev-findnode {
+  color: #38e8ff;
+  fill: #38e8ff;
+  stroke: #38e8ff;
+}
+
+.ev-getpeers {
+  color: #7cffb2;
+  fill: #7cffb2;
+  stroke: #7cffb2;
+}
+
+.ev-announce {
+  color: #ffb347;
+  fill: #ffb347;
+  stroke: #ffb347;
+}
+
+.ev-meta {
+  color: #c792ff;
+  fill: #c792ff;
+  stroke: #c792ff;
+}
+
+.ev-fail {
+  color: #ff5c6c;
+  fill: #ff5c6c;
+  stroke: #ff5c6c;
+}
+
+.ev-tracker {
+  color: #ffe066;
+  fill: #ffe066;
+  stroke: #ffe066;
+}
+
+.ev-other {
+  color: #8fa3ad;
+  fill: #8fa3ad;
+  stroke: #8fa3ad;
+}
+
+.map-tooltip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: rgba(6, 14, 20, 0.92);
+  border: 1px solid #1d3c4a;
+  border-radius: 6px;
+  color: #d7e6ee;
+  font-size: 12px;
+  pointer-events: none;
+  .ev {
+    color: #38e8ff;
+  }
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  .chip {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    border: 1px solid currentColor;
+    background: rgba(3, 8, 11, 0.7);
+  }
+}

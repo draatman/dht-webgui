@@ -1,0 +1,140 @@
+<div class="torrents">
+  <!-- Channels -->
+  <div class="channels">
+    <span class="channels-label">Channels:</span>
+    @for (ch of channels; track ch.id) {
+      <button
+        class="channel"
+        [class.active]="activeChannel === ch.id"
+        (click)="applyChannel(ch)"
+      >
+        {{ ch.name }}
+        @if (ch.seenCount !== undefined) { <b>{{ ch.seenCount | number }}</b> }
+        <span class="rm" (click)="removeChannel(ch, $event)">×</span>
+      </button>
+    }
+    <button class="channel add" (click)="saveChannel()">+ Save current filter</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input placeholder="Keyword (name & files)" [(ngModel)]="filters.q" (keyup.enter)="search()" />
+    <input placeholder="Regex" [(ngModel)]="filters.regex" (keyup.enter)="search()" />
+    <input placeholder="Include (a,b)" [(ngModel)]="filters.include" (keyup.enter)="search()" />
+    <input placeholder="Exclude (a,b)" [(ngModel)]="filters.exclude" (keyup.enter)="search()" />
+    <input placeholder="Min size (bytes)" [(ngModel)]="filters.minSize" />
+    <input placeholder="Max size (bytes)" [(ngModel)]="filters.maxSize" />
+    <input placeholder="Min files" [(ngModel)]="filters.minFiles" />
+    <select [(ngModel)]="filters.source">
+      <option value="">Any source</option>
+      <option value="dht">DHT</option>
+      <option value="tracker">Tracker</option>
+      <option value="both">Both</option>
+    </select>
+    <select [(ngModel)]="filters.sort">
+      <option value="createdAt">Newest</option>
+      <option value="size">Size</option>
+      <option value="seeders">Seeders</option>
+      <option value="name">Name</option>
+    </select>
+    <button class="primary" (click)="search()">Search</button>
+    <button (click)="reset()">Reset</button>
+  </div>
+
+  <div class="result-meta">
+    <span>{{ total | number }} results</span>
+    <span>Page {{ page + 1 }}</span>
+    <span class="pager">
+      <button [disabled]="page === 0" (click)="prevPage()">‹ Prev</button>
+      <button [disabled]="(page + 1) * pageSize >= total" (click)="nextPage()">Next ›</button>
+    </span>
+  </div>
+
+  <div class="table">
+    <div class="head">
+      <span>Name</span>
+      <span>Size</span>
+      <span>Files</span>
+      <span>Created</span>
+      <span>S / L</span>
+      <span>Source</span>
+      <span>Magnet</span>
+    </div>
+    @for (r of rows; track trackByHash($index, r)) {
+      <div class="row" (click)="openInspector(r)">
+        <span class="name" [title]="r.name">{{ r.name }}</span>
+        <span>{{ formatBytes(r.size) }}</span>
+        <span>{{ r.filesCount | number }}</span>
+        <span>{{ r.createdAt | date: "yyyy-MM-dd" }}</span>
+        <span class="sl">{{ r.seeders }} / {{ r.leechers }}</span>
+        <span class="src src-{{ r.source }}">{{ r.source }}</span>
+        <a class="magnet" [href]="r.magnet" (click)="$event.stopPropagation()">🧲</a>
+      </div>
+    }
+    @if (!loading && rows.length === 0) {
+      <p class="empty">No torrents match the current filters.</p>
+    }
+  </div>
+
+  @if (showInspector && selected) {
+    <div class="drawer-backdrop" (click)="closeInspector()"></div>
+    <aside class="drawer">
+      <header>
+        <h2>{{ selected.name }}</h2>
+        <button class="close" (click)="closeInspector()">×</button>
+      </header>
+
+      <div class="meta">
+        <div><label>Infohash</label><span class="mono">{{ selected.infoHash }}</span></div>
+        <div><label>Size</label><span>{{ formatBytes(selected.size) }}</span></div>
+        <div><label>Files</label><span>{{ selected.filesCount }}</span></div>
+        @if (detail?.pieceLength) {
+          <div><label>Piece length</label><span>{{ formatBytes(detail!.pieceLength!) }}</span></div>
+        }
+        <div><label>Created</label><span>{{ selected.createdAt | date: "medium" }}</span></div>
+        <div><label>Magnet</label><a [href]="selected.magnet">open</a></div>
+      </div>
+
+      <section>
+        <div class="section-head">
+          <h3>Files ({{ files.length }})</h3>
+        </div>
+        <ul class="file-tree">
+          @for (f of tree(files); track $index) {
+            <li [style.padding-left.px]="8 + f.depth * 14">
+              <span class="fname">{{ f.name }}</span>
+              <span class="fsize">{{ formatBytes(f.size) }}</span>
+            </li>
+          } @empty {
+            <li class="empty">No file metadata (single file or over threshold)</li>
+          }
+        </ul>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h3>Trackers</h3>
+          <button (click)="scrape()">Scrape now</button>
+        </div>
+        <table class="trackers">
+          <thead>
+            <tr><th>Tracker</th><th>S</th><th>L</th><th>Done</th><th>Error</th></tr>
+          </thead>
+          <tbody>
+            @for (t of detail?.trackers ?? []; track t.trackerId) {
+              <tr>
+                <td class="url" [title]="t.url">{{ t.label || t.url }}</td>
+                <td>{{ t.seeders }}</td>
+                <td>{{ t.leechers }}</td>
+                <td>{{ t.completed }}</td>
+                <td class="err">{{ t.error || "-" }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">No tracker scrapes yet</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    </aside>
+  }
+</div>

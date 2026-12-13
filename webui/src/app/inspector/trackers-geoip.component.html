@@ -1,0 +1,133 @@
+<div class="trackers-geoip">
+  @if (message) {
+    <div class="banner">{{ message }}</div>
+  }
+
+  <div class="panes">
+    <!-- Trackers -->
+    <section class="pane">
+      <header>
+        <h2>Trackers</h2>
+        @if (stats) {
+          <div class="stats">
+            <span><b>{{ stats.total }}</b> total</span>
+            <span><b>{{ stats.enabled }}</b> enabled</span>
+            <span><b>{{ stats.healthy }}</b> healthy</span>
+            <span class="err"><b>{{ stats.withErrors }}</b> errors</span>
+            <span>{{ stats.scrapesLastHour | number }} scrapes/h</span>
+          </div>
+        }
+      </header>
+
+      <div class="add-form">
+        <input placeholder="udp://tracker.example:1337/announce" [(ngModel)]="newTrackerUrl" (keyup.enter)="addTracker()" />
+        <input class="label" placeholder="Label (optional)" [(ngModel)]="newTrackerLabel" />
+        <button class="primary" (click)="addTracker()">Add</button>
+      </div>
+
+      <div class="bulk">
+        <textarea placeholder="Paste multiple tracker URLs (one per line)" [(ngModel)]="bulkText"></textarea>
+        <div class="bulk-actions">
+          <button (click)="importBulk()">Import list</button>
+          <button (click)="importFromTorrents()">Import from .torrent files</button>
+        </div>
+      </div>
+
+      <div class="tracker-table">
+        <div class="head">
+          <span>URL</span>
+          <span>Scheme</span>
+          <span>Status</span>
+          <span>S / L</span>
+          <span>Origin</span>
+          <span></span>
+        </div>
+        @for (t of trackers; track trackById($index, t)) {
+          <div class="row {{ t.healthy ? 'ok' : 'bad' }}">
+            <span class="url" [title]="t.url">{{ t.label || t.url }}</span>
+            <span class="scheme">{{ t.scheme }}</span>
+            <span>
+              <button class="pill {{ t.status }}" (click)="toggle(t)">{{ t.status }}</button>
+            </span>
+            <span class="counts">{{ t.scrapeCount }}</span>
+            <span class="origin">{{ t.origin }}</span>
+            <span class="actions">
+              <button class="del" (click)="remove(t)" title="Delete">×</button>
+            </span>
+          </div>
+        } @empty {
+          <p class="empty">No trackers configured yet.</p>
+        }
+      </div>
+    </section>
+
+    <!-- GeoIP -->
+    <section class="pane geoip">
+      <header>
+        <h2>GeoIP Databases</h2>
+        <button (click)="reloadGeoip()">Reload now</button>
+      </header>
+
+      @if (geoip) {
+        <p class="dir">Directory: <span class="mono">{{ geoip.directory }}</span></p>
+        <div class="status-chips">
+          <span class="chip" [class.on]="geoip.cityReady">City {{ geoip.cityReady ? "ready" : "missing" }}</span>
+          <span class="chip" [class.on]="geoip.asnReady">ASN {{ geoip.asnReady ? "ready" : "missing" }}</span>
+          <span class="chip">Cache {{ geoip.cacheSize | number }} ({{ geoip.cacheHits | number }} hits)</span>
+          @if (geoip.lastError) {
+            <span class="chip err">{{ geoip.lastError }}</span>
+          }
+        </div>
+
+        <div class="dropgrid">
+          <div class="drop">
+            <h3>City / Country</h3>
+            <p class="files">
+              @if (geoipFile("city"); as f) {
+                @if (f.found) {
+                  <span class="mono">{{ f.name }}</span>
+                  <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                } @else {
+                  <small class="warn">Not loaded</small>
+                }
+              }
+            </p>
+            <label class="upload">
+              <input type="file" accept=".mmdb" (change)="onFileSelected('city', $event)" />
+              Upload GeoLite2-City.mmdb / dbip-city-lite.mmdb
+            </label>
+          </div>
+
+          <div class="drop">
+            <h3>ASN / ISP</h3>
+            <p class="files">
+              @if (geoipFile("asn"); as f) {
+                @if (f.found) {
+                  <span class="mono">{{ f.name }}</span>
+                  <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                } @else {
+                  <small class="warn">Not loaded</small>
+                }
+              }
+            </p>
+            <label class="upload">
+              <input type="file" accept=".mmdb" (change)="onFileSelected('asn', $event)" />
+              Upload GeoLite2-ASN.mmdb / dbip-asn-lite.mmdb
+            </label>
+          </div>
+        </div>
+
+        @if (uploading) {
+          <p class="hint">Uploading…</p>
+        }
+      } @else {
+        <p class="hint">Loading GeoIP status…</p>
+      }
+
+      <p class="note">
+        Files are also watched on disk in <span class="mono">./data/geoip/</span> and hot-reloaded automatically.
+        See <span class="mono">data/geoip/README.md</span> for download links.
+      </p>
+    </section>
+  </div>
+</div>

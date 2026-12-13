@@ -4,7 +4,35 @@ export const routes: Routes = [
   {
     path: "",
     pathMatch: "full",
-    redirectTo: "torrents",
+    redirectTo: "connections",
+  },
+  {
+    path: "connections",
+    loadComponent: () =>
+      import("./inspector/connections.component").then(
+        (c) => c.ConnectionsComponent,
+      ),
+  },
+  {
+    path: "search",
+    loadComponent: () =>
+      import("./inspector/torrents.component").then(
+        (c) => c.TorrentsComponent,
+      ),
+  },
+  {
+    path: "live-log",
+    loadComponent: () =>
+      import("./inspector/live-log.component").then(
+        (c) => c.LiveLogComponent,
+      ),
+  },
+  {
+    path: "system",
+    loadComponent: () =>
+      import("./inspector/trackers-geoip.component").then(
+        (c) => c.TrackersGeoipComponent,
+      ),
   },
   {
     path: "torrents",
