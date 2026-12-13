@@ -1,0 +1,22 @@
+services:
+  bitmagnet:
+    environment:
+      HTTP_SERVER_BASIC_AUTH_USERNAME: ${HTTP_SERVER_BASIC_AUTH_USERNAME:?Set HTTP_SERVER_BASIC_AUTH_USERNAME}
+      HTTP_SERVER_BASIC_AUTH_PASSWORD: ${HTTP_SERVER_BASIC_AUTH_PASSWORD:?Set HTTP_SERVER_BASIC_AUTH_PASSWORD}
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      - BITMAGNET_DOMAIN=${BITMAGNET_DOMAIN:?Set BITMAGNET_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+      - ./data/caddy-config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      bitmagnet:
+        condition: service_healthy

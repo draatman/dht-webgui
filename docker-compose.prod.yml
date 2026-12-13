@@ -1,0 +1,69 @@
+# Minimal production deployment for the bitmagnet inspector.
+#
+#   mkdir -p data/geoip data/postgres
+#   # drop GeoLite2-City.mmdb / GeoLite2-ASN.mmdb into ./data/geoip/
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Web UI + API:  http://localhost:3333/webui
+
+services:
+  bitmagnet:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bitmagnet-inspector:latest
+    container_name: bitmagnet-inspector
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3333:3333" # Web UI + REST/SSE API (SSH tunnel for remote access)
+      - "3334:3334/tcp"   # BitTorrent TCP
+      - "3334:3334/udp"   # BitTorrent UDP / DHT
+      - "6881:6881/tcp"   # DHT TCP (BEP 5)
+      - "6881:6881/udp"   # DHT UDP (BEP 5)
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=bitmagnet
+      # Offline GeoIP databases (hot-reloaded when files change):
+      - GEOIP_DIRECTORY=/data/geoip
+      - LOG_LEVEL=info
+      # Tracker scraper (BEP 15 UDP + BEP 3/48 HTTP):
+      - TRACKER_ENABLED=true
+      - TRACKER_SCRAPE_INTERVAL=60m
+      # Optional application security and auditing:
+      - HTTP_SERVER_BASIC_AUTH_USERNAME=${HTTP_SERVER_BASIC_AUTH_USERNAME:-}
+      - HTTP_SERVER_BASIC_AUTH_PASSWORD=${HTTP_SERVER_BASIC_AUTH_PASSWORD:-}
+      - HTTP_SERVER_BASIC_AUTH_REALM=${HTTP_SERVER_BASIC_AUTH_REALM:-bitmagnet}
+      - HTTP_SERVER_RATE_LIMIT_REQUESTS=${HTTP_SERVER_RATE_LIMIT_REQUESTS:-300}
+      - HTTP_SERVER_RATE_LIMIT_WINDOW_SECONDS=${HTTP_SERVER_RATE_LIMIT_WINDOW_SECONDS:-60}
+      - HTTP_SERVER_AUDIT_LOG_ENABLED=${HTTP_SERVER_AUDIT_LOG_ENABLED:-false}
+    volumes:
+      - ./data/geoip:/data/geoip
+      - ./data/bitmagnet:/root/.local/share/bitmagnet
+    command: ["worker", "run", "--all"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: bitmagnet-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=bitmagnet
+      - PGUSER=postgres
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      start_period: 20s
+      retries: 5

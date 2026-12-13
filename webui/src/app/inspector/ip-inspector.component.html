@@ -1,0 +1,127 @@
+<aside class="inspector">
+  <header>
+    <div class="title">
+      <span class="flag">{{ flag(inspection?.geo?.countryCode) }}</span>
+      <h2>{{ ip }}</h2>
+    </div>
+    <button class="close" (click)="close()" aria-label="Close">×</button>
+  </header>
+
+  @if (loading) {
+    <p class="hint">Loading…</p>
+  } @else if (error) {
+    <p class="hint error">{{ error }}</p>
+  } @else if (inspection) {
+    <section class="grid">
+      <div>
+        <label>Source IP / Port</label>
+        <span>{{ inspection.stats.ip }}:{{ inspection.stats.lastPort }}</span>
+      </div>
+      <div>
+        <label>Dest</label>
+        <span>{{ inspection.stats.lastDest || "-" }}</span>
+      </div>
+      <div>
+        <label>Source</label>
+        <span class="badge">{{ inspection.stats.lastSource || "-" }}</span>
+      </div>
+      <div>
+        <label>Protocol</label>
+        <span>{{ inspection.stats.lastProtocol || "-" }}</span>
+      </div>
+      <div>
+        <label>Node ID</label>
+        <span class="mono">{{ inspection.stats.nodeIDs?.[0] || "-" }}</span>
+      </div>
+      <div>
+        <label>Peer ID</label>
+        <span class="mono">{{ inspection.stats.peerIDs?.[0] || "-" }}</span>
+      </div>
+      <div>
+        <label>Reverse DNS</label>
+        <span class="mono">{{ inspection.stats.reverseDNS || "resolving…" }}</span>
+      </div>
+      <div>
+        <label>Location</label>
+        <span>
+          {{ inspection.geo?.city || "?" }}{{ inspection.geo?.region ? ", " + inspection.geo?.region : "" }},
+          {{ inspection.geo?.countryName || "?" }}
+        </span>
+      </div>
+      <div>
+        <label>Lat / Lon</label>
+        <span>{{ inspection.geo?.latitude?.toFixed(3) }}, {{ inspection.geo?.longitude?.toFixed(3) }}</span>
+      </div>
+      <div>
+        <label>Timezone</label>
+        <span>{{ inspection.geo?.timezone || "-" }}</span>
+      </div>
+      <div>
+        <label>ASN</label>
+        <span>AS{{ inspection.geo?.asn || "-" }}</span>
+      </div>
+      <div>
+        <label>ISP / Org</label>
+        <span>{{ inspection.geo?.isp || inspection.geo?.asnOrg || "-" }}</span>
+      </div>
+    </section>
+
+    <section class="hits">
+      <div class="hit">
+        <strong>{{ inspection.stats.hits | number }}</strong>
+        <label>Total hits</label>
+      </div>
+      <div class="hit">
+        <strong>{{ inspection.stats.hits1m | number }}</strong>
+        <label>1m</label>
+      </div>
+      <div class="hit">
+        <strong>{{ inspection.stats.hits1h | number }}</strong>
+        <label>1h</label>
+      </div>
+      <div class="hit">
+        <strong>{{ inspection.stats.hits24h | number }}</strong>
+        <label>24h</label>
+      </div>
+    </section>
+
+    <section class="times">
+      <span>First seen: {{ inspection.stats.firstSeen * 1 | date: "medium" }}</span>
+      <span>Last seen: {{ inspection.stats.lastSeen * 1 | date: "medium" }}</span>
+    </section>
+
+    <section>
+      <h3>Events</h3>
+      <div class="chips">
+        @for (e of eventEntries(); track e[0]) {
+          <span class="chip">{{ e[0] }} <b>{{ e[1] }}</b></span>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h3>Ports</h3>
+      <div class="chips">
+        @for (p of portEntries(); track p[0]) {
+          <span class="chip">{{ p[0] }} <b>{{ p[1] }}</b></span>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h3>Associated torrents ({{ inspection.torrents.length }})</h3>
+      <ul class="torrents">
+        @for (t of inspection.torrents; track t.infoHash) {
+          <li (click)="torrent(t.infoHash)">
+            <span class="name">{{ t.name || t.infoHash }}</span>
+            @if (t.size) {
+              <span class="size">{{ formatBytes(t.size) }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="empty">No torrents linked yet</li>
+        }
+      </ul>
+    </section>
+  }
+</aside>

@@ -1,0 +1,200 @@
+<ng-container *transloco="let t">
+  <mat-toolbar class="toolbar-header">
+    @if (breakpoints.sizeAtLeast("Medium")) {
+      <h1>
+        <a routerLink="connections">
+          <mat-icon svgIcon="magnet"></mat-icon>
+          <span class="name">bitmagnet</span>
+          <app-version />
+        </a>
+      </h1>
+      <nav>
+        <a
+          mat-button
+          routerLink="connections"
+          #linkConnections="routerLinkActive"
+          routerLinkActive
+          [class]="linkConnections.isActive ? 'active' : ''"
+        >
+          <mat-icon>public</mat-icon>
+          Map &amp; Connections
+        </a>
+        <a
+          mat-button
+          routerLink="search"
+          #linkSearch="routerLinkActive"
+          routerLinkActive
+          [class]="linkSearch.isActive ? 'active' : ''"
+        >
+          <mat-icon>search</mat-icon>
+          Search &amp; Filters
+        </a>
+        <a
+          mat-button
+          routerLink="live-log"
+          #linkLog="routerLinkActive"
+          routerLinkActive
+          [class]="linkLog.isActive ? 'active' : ''"
+        >
+          <mat-icon>terminal</mat-icon>
+          Live Log
+        </a>
+        <a
+          mat-button
+          routerLink="system"
+          #linkSystem="routerLinkActive"
+          routerLinkActive
+          [class]="linkSystem.isActive ? 'active' : ''"
+        >
+          <mat-icon>dns</mat-icon>
+          Trackers &amp; GeoIP
+        </a>
+      </nav>
+    } @else {
+      <h1>
+        <a routerLink="/connections">
+          <mat-icon svgIcon="magnet"></mat-icon>
+        </a>
+      </h1>
+      <button
+        mat-icon-button
+        routerLink="connections"
+        #linkConnectionsM="routerLinkActive"
+        routerLinkActive
+        [class]="linkConnectionsM.isActive ? 'active' : ''"
+        [matTooltip]="'Map & Connections'"
+      >
+        <mat-icon>public</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="search"
+        #linkSearchM="routerLinkActive"
+        routerLinkActive
+        [class]="linkSearchM.isActive ? 'active' : ''"
+        [matTooltip]="'Search & Filters'"
+      >
+        <mat-icon>search</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="live-log"
+        #linkLogM="routerLinkActive"
+        routerLinkActive
+        [class]="linkLogM.isActive ? 'active' : ''"
+        [matTooltip]="'Live Log'"
+      >
+        <mat-icon>terminal</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        routerLink="system"
+        #linkSystemM="routerLinkActive"
+        routerLinkActive
+        [class]="linkSystemM.isActive ? 'active' : ''"
+        [matTooltip]="'Trackers & GeoIP'"
+      >
+        <mat-icon>dns</mat-icon>
+      </button>
+    }
+    <span class="spacer"></span>
+    <app-health-widget />
+    <button
+      mat-icon-button
+      aria-label="Theme"
+      [matMenuTriggerFor]="themesMenu"
+      [matTooltip]="t('layout.change_theme')"
+    >
+      <mat-icon>apparel</mat-icon>
+    </button>
+    <mat-menu #themesMenu="matMenu" class="layout-header-menu">
+      @for (th of themeManager.themes; track th.key) {
+        <a
+          mat-menu-item
+          (click)="themeManager.setTheme(th.key)"
+          [class]="th.key === themeManager.selectedTheme ? 'active' : ''"
+          ><mat-icon>{{ th.dark ? "dark_mode" : "light_mode" }}</mat-icon
+          >{{ th.label }}</a
+        >
+      }
+    </mat-menu>
+    <button
+      mat-icon-button
+      [matMenuTriggerFor]="languagesMenu"
+      [matTooltip]="t('layout.translate')"
+    >
+      <mat-icon>translate</mat-icon>
+    </button>
+    <mat-menu #languagesMenu="matMenu" class="layout-header-menu">
+      @for (l of translateManager.availableLanguages; track l.id) {
+        <a
+          mat-menu-item
+          (click)="translateManager.setLanguage(l.id)"
+          [matTooltip]="
+            l.id === translateManager.getPreferredLanguage()
+              ? undefined
+              : t('languages.' + l.id)
+          "
+          matTooltipPosition="right"
+          matTooltipShowDelay="500"
+          [class]="
+            l.id === translateManager.getPreferredLanguage() ? 'active' : ''
+          "
+          >{{ l.label }}</a
+        >
+      }
+    </mat-menu>
+    <button
+      mat-icon-button
+      [matTooltip]="t('layout.external_links')"
+      [matMenuTriggerFor]="externalLinksMenu"
+    >
+      <mat-icon svgIcon="external-link" />
+    </button>
+    <mat-menu #externalLinksMenu="matMenu" class="layout-header-menu">
+      <a mat-menu-item href="https://bitmagnet.io" target="_blank"
+        >bitmagnet.io</a
+      >
+      <a mat-menu-item href="https://discord.gg/6mFNszX8qM" target="_blank">{{
+        t("layout.bitmagnet_on_service", { service: "Discord" })
+      }}</a>
+      <a
+        mat-menu-item
+        href="https://github.com/bitmagnet-io/bitmagnet"
+        target="_blank"
+        >{{ t("layout.bitmagnet_on_service", { service: "GitHub" }) }}</a
+      >
+      <a
+        mat-menu-item
+        href="https://opencollective.com/bitmagnet"
+        target="_blank"
+        >{{
+          t("layout.bitmagnet_on_service", { service: "OpenCollective" })
+        }}</a
+      >
+    </mat-menu>
+    @if (!breakpoints.sizeAtLeast("Medium")) {
+      <a
+        mat-icon-button
+        class="button-sponsor"
+        href="https://opencollective.com/bitmagnet"
+        target="_blank"
+        [matTooltip]="t('layout.sponsor')"
+        ><mat-icon>favorite</mat-icon></a
+      >
+    } @else {
+      <a
+        mat-button
+        class="button-sponsor"
+        href="https://opencollective.com/bitmagnet"
+        target="_blank"
+        [matTooltip]="t('layout.support_bitmagnet')"
+        ><mat-icon>favorite</mat-icon>{{ t("layout.sponsor") }}</a
+      >
+    }
+  </mat-toolbar>
+  <div class="app-content">
+    <ng-content></ng-content>
+  </div>
+  <app-theme-emitter />
+</ng-container>

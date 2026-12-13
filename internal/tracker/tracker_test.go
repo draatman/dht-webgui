@@ -1,0 +1,115 @@
+package tracker
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
+	"gorm.io/gorm"
+)
+
+func TestPersistScrapeReturnsDatabaseFailure(t *testing.T) {
+	want := errors.New("database unavailable")
+	m := &manager{db: lazy.New(func() (*gorm.DB, error) { return nil, want })}
+	if err := m.persistScrape("0123456789abcdef0123456789abcdef01234567", TorrentTrackerScrape{}); !errors.Is(err, want) {
+		t.Fatalf("got %v, want %v", err, want)
+	}
+}
+
+func TestValidTrackerURL(t *testing.T) {
+	cases := map[string]bool{
+		"udp://tracker.opentrackr.org:1337/announce": true,
+		"http://tracker.example.com/announce":        true,
+		"https://tracker.example.com/a/announce":     true,
+		"wss://nope.example.com/announce":            false,
+		"not a url":                                  false,
+		"":                                           false,
+		"udp://":                                     false,
+		"ftp://tracker.example.com/announce":         false,
+	}
+
+	for url, want := range cases {
+		if got := ValidTrackerURL(url); got != want {
+			t.Errorf("ValidTrackerURL(%q) = %v, want %v", url, got, want)
+		}
+	}
+}
+
+func TestParseScheme(t *testing.T) {
+	cases := map[string]Scheme{
+		"udp://x:1/announce":    SchemeUDP,
+		"http://x/announce":     SchemeHTTP,
+		"https://x/announce":    SchemeHTTPS,
+		"HTTP://x/announce":     SchemeHTTP,
+		"magnet:?xt=urn:btih:x": "",
+	}
+
+	for url, want := range cases {
+		if got := ParseScheme(url); got != want {
+			t.Errorf("ParseScheme(%q) = %q, want %q", url, got, want)
+		}
+	}
+}
+
+func TestScrapeURLDerivation(t *testing.T) {
+	var ih [20]byte
+	copy(ih[:], []byte("abcdefghijklmnopqrst"))
+
+	got, err := scrapeURL("http://tracker.example.com/announce", ih)
+	if err != nil {
+		t.Fatalf("scrapeURL error: %v", err)
+	}
+
+	if want := "http://tracker.example.com/scrape"; len(got) < len(want) || got[:len(want)] != want {
+		t.Errorf("scrapeURL = %q, want prefix %q", got, want)
+	}
+
+	if _, err := scrapeURL("http://tracker.example.com/foo", ih); err == nil {
+		t.Errorf("expected error for non-announce URL")
+	}
+}
+
+func TestParseHTTPPeersCompact(t *testing.T) {
+	// Two compact IPv4 peers: 1.2.3.4:8080 and 5.6.7.8:9090
+	raw := []byte{
+		1, 2, 3, 4, 0x1f, 0x90,
+		5, 6, 7, 8, 0x23, 0x82,
+	}
+
+	peers := parseHTTPPeers(raw)
+	if len(peers) != 2 {
+		t.Fatalf("got %d peers, want 2", len(peers))
+	}
+
+	if peers[0].IP != "1.2.3.4" || peers[0].Port != 8080 {
+		t.Errorf("peer[0] = %+v", peers[0])
+	}
+
+	if peers[1].IP != "5.6.7.8" || peers[1].Port != 9090 {
+		t.Errorf("peer[1] = %+v", peers[1])
+	}
+}
+
+func TestDecodeInfoHash(t *testing.T) {
+	hash := "0123456789abcdef0123456789abcdef01234567"
+
+	raw, err := decodeInfoHash(hash)
+	if err != nil {
+		t.Fatalf("decodeInfoHash: %v", err)
+	}
+
+	if len(raw) != 20 {
+		t.Errorf("got %d bytes, want 20", len(raw))
+	}
+
+	if _, err := decodeInfoHash("zz"); err == nil {
+		t.Errorf("expected error for invalid hash")
+	}
+}
+
+func TestRandomPeerID(t *testing.T) {
+	id := randomPeerID()
+	if string(id[:8]) != "-GT0001-" {
+		t.Errorf("unexpected peer id prefix %q", string(id[:8]))
+	}
+}

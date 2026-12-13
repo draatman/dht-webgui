@@ -1,0 +1,23 @@
+# Keep the Docker build context small and reproducible.
+.git
+.github
+.gitignore
+.env
+.env.*
+GeoLite*.zip
+**/GeoLite*.zip
+dist
+bitmagnet
+/data
+data
+node_modules
+webui/node_modules
+webui/.angular
+webui/dist
+**/*.log
+bitmagnet.io
+DEVLOG.md
+ERRORS.md
+docs
+observability
+

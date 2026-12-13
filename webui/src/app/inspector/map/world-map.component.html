@@ -1,0 +1,76 @@
+<div class="map-host" #mapHost>
+  <svg
+    class="world"
+    viewBox="0 0 1000 500"
+    preserveAspectRatio="xMidYMid meet"
+    role="img"
+    aria-label="Live world map of DHT and tracker peers"
+  >
+    <defs>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.9" />
+        <stop offset="100%" stop-color="#38e8ff" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+
+    <rect x="0" y="0" width="1000" height="500" class="ocean" />
+
+    <g class="land">
+      @for (d of landPaths; track $index) {
+        <path [attr.d]="d" />
+      }
+    </g>
+
+    <g class="borders">
+      @for (d of countryPaths; track $index) {
+        <path [attr.d]="d" />
+      }
+    </g>
+
+    <!-- Animated connection arcs -->
+    <g class="arcs">
+      @for (arc of arcs; track trackArc($index, arc)) {
+        <path
+          class="arc {{ eventClass(arc.event) }}"
+          [attr.d]="arcPath(arc)"
+        />
+      }
+    </g>
+
+    <!-- Server marker -->
+    <g class="server">
+      <circle [attr.cx]="serverPos()[0]" [attr.cy]="serverPos()[1]" r="14" class="server-glow" />
+      <circle [attr.cx]="serverPos()[0]" [attr.cy]="serverPos()[1]" r="3.5" class="server-dot" />
+    </g>
+
+    <!-- Pulsing peer markers -->
+    <g class="pulses">
+      @for (p of pulses; track trackPulse($index, p)) {
+        <circle
+          class="pulse {{ eventClass(p.event) }}"
+          [attr.cx]="p.x"
+          [attr.cy]="p.y"
+          r="2.4"
+          (mouseenter)="onEnter(p)"
+          (mouseleave)="onLeave()"
+        />
+      }
+    </g>
+  </svg>
+
+  @if (hover) {
+    <div class="map-tooltip">
+      <strong>{{ hover.ip }}</strong>
+      <span>{{ hover.city }}{{ hover.country ? ", " + hover.country : "" }}</span>
+      <span class="ev">{{ hover.event }}</span>
+    </div>
+  }
+
+  <div class="map-legend">
+    <span class="chip ev-findnode">find_node</span>
+    <span class="chip ev-getpeers">get_peers</span>
+    <span class="chip ev-announce">announce_peer</span>
+    <span class="chip ev-meta">BEP 9 metadata</span>
+    <span class="chip ev-tracker">Tracker peer</span>
+  </div>
+</div>
