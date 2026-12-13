@@ -20,6 +20,9 @@ type Manager interface {
 	Filter(ctx context.Context, hashes []protocol.ID) ([]protocol.ID, error)
 	Block(ctx context.Context, hashes []protocol.ID, flush bool) error
 	Flush(ctx context.Context) error
+	// IP blocking functionality
+	IPBlocker() IPBlocker
+	NetworkBlocker() NetworkBlocker
 }
 
 type manager struct {
@@ -30,6 +33,10 @@ type manager struct {
 	maxBufferSize int
 	lastFlushedAt time.Time
 	maxFlushWait  time.Duration
+	
+	// IP blocking components
+	ipBlocker      IPBlocker
+	networkBlocker NetworkBlocker
 }
 
 func (m *manager) Filter(ctx context.Context, hashes []protocol.ID) ([]protocol.ID, error) {
@@ -198,4 +205,13 @@ func (m *manager) flush(ctx context.Context) error {
 
 func (m *manager) shouldFlush() bool {
 	return len(m.buffer) >= m.maxBufferSize || time.Since(m.lastFlushedAt) >= m.maxFlushWait
+}
+
+// IP blocking methods
+func (m *manager) IPBlocker() IPBlocker {
+	return m.ipBlocker
+}
+
+func (m *manager) NetworkBlocker() NetworkBlocker {
+	return m.networkBlocker
 }
