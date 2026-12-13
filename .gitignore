@@ -15,6 +15,39 @@ dump.rdb
 npm-debug.log
 yarn-error.log
 
+# GeoIP databases (never commit — large + licensed)
+*.mmdb
+*.mmdb.gz
+/data/geoip/*.mmdb
+/data/geoip/**/*.mmdb
+!/data/geoip/README.md
+
+# Saved .torrent archives / metadata dumps
+*.torrent
+/data/torrents/
+/data/archives/
+/torrents/
+/archives/
+
+# Database + service data volumes
+/data/postgres/
+/data/redis/
+/data/bitmagnet/
+/data/grafana/
+/data/loki/
+/data/prometheus/
+/data/pyroscope/
+pgdata/
+postgres-data/
+*.sql.gz
+*.dump
+
+# Local runtime artefacts
+/config.yml
+/config.local.yml
+/coverage.out
+*.test
+
 # IDEs and editors
 .idea/
 .project
