@@ -121,6 +121,29 @@
     font-size: 11px;
     color: #6c8492;
   }
+  .stream-status {
+    font-size: 11px;
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #0b1a22;
+    border: 1px solid #17303c;
+    color: #6c8492;
+    &.on {
+      color: #7cffb2;
+      border-color: #2d5c46;
+    }
+    &.off {
+      color: #ffb347;
+      border-color: #5c3a2d;
+      animation: blink 1.5s infinite;
+    }
+  }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 $cols: 90px 130px 90px 130px 1fr 210px 70px 1.4fr;

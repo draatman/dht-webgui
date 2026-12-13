@@ -12,6 +12,8 @@
   }
 
   <div class="toolbar">
+    <span class="stream-status" [class.on]="streamConnected">● Stream live</span>
+    <span class="stream-status" [class.off]="!streamConnected">● Stream reconnecting…</span>
     <button class="primary" (click)="togglePause()">{{ paused ? "▶ Resume" : "⏸ Pause" }}</button>
     <select [(ngModel)]="level" (ngModelChange)="applyFilters()">
       <option value="">All levels</option>

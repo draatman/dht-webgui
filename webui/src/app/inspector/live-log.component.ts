@@ -11,6 +11,8 @@ import { InspectorApi } from "./inspector-api.service";
 import { CrawlMetrics, LogEntry } from "./models";
 
 const MAX_LOGS = 4000;
+/** Flush buffered SSE log entries at most this often (ms). */
+const FLUSH_INTERVAL_MS = 250;
 
 @Component({
   selector: "app-live-log-tab",
@@ -26,6 +28,7 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   logs: LogEntry[] = [];
   filtered: LogEntry[] = [];
   paused = false;
+  streamConnected = true;
 
   level = "";
   protocol = "";
@@ -33,29 +36,63 @@ export class LiveLogComponent implements OnInit, OnDestroy {
 
   metrics?: CrawlMetrics;
 
-  private timer?: ReturnType<typeof setInterval>;
   private metricsTimer?: ReturnType<typeof setInterval>;
+  /** Buffer for batching incoming SSE log entries. */
+  private logBuffer: LogEntry[] = [];
+  private flushTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
-    this.api.logs(800).subscribe((res) => {
-      this.logs = res.logs;
-      this.applyFilters();
+    this.api.logs(800).subscribe({
+      next: (res) => {
+        this.logs = res.logs ?? [];
+        this.applyFilters();
+      },
+      error: () => {
+        this.logs = [];
+        this.applyFilters();
+      },
     });
 
-    this.api.logStream().subscribe((entry) => {
-      if (this.paused) return;
-      this.logs.unshift(entry);
-      if (this.logs.length > MAX_LOGS) this.logs.length = MAX_LOGS;
-      this.applyFilters();
-    });
-
+    this.subscribeStream();
     this.loadMetrics();
     this.metricsTimer = setInterval(() => this.loadMetrics(), 3000);
+
+    // Flush buffered log entries at a controlled rate.
+    this.flushTimer = setInterval(() => this.flushBuffer(), FLUSH_INTERVAL_MS);
   }
 
   ngOnDestroy() {
-    if (this.timer) clearInterval(this.timer);
     if (this.metricsTimer) clearInterval(this.metricsTimer);
+    if (this.flushTimer) clearInterval(this.flushTimer);
+  }
+
+  private subscribeStream() {
+    this.api.logStream().subscribe({
+      next: (entry) => {
+        if (this.paused) return;
+        this.logBuffer.push(entry);
+      },
+      error: () => {
+        this.streamConnected = false;
+        setTimeout(() => {
+          this.streamConnected = true;
+          this.subscribeStream();
+        }, 3000);
+      },
+    });
+  }
+
+  /** Flush buffered log entries into the logs array in one batch. */
+  private flushBuffer() {
+    if (this.logBuffer.length === 0) return;
+
+    const batch = this.logBuffer.splice(0);
+    // Prepend newest-first (buffer is in arrival order).
+    for (let i = batch.length - 1; i >= 0; i--) {
+      this.logs.unshift(batch[i]);
+    }
+    if (this.logs.length > MAX_LOGS) this.logs.length = MAX_LOGS;
+    this.applyFilters();
   }
 
   private loadMetrics() {
@@ -95,15 +132,15 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   }
 
   export() {
-    const lines = this.filtered.map((l) =>
-      JSON.stringify({
+    const lines = this.filtered.map((l) => {
+      return JSON.stringify({
         time: new Date(l.time).toISOString(),
         level: l.level,
         logger: l.logger,
         message: l.message,
         fields: l.fields,
-      }),
-    );
+      });
+    });
     const blob = new Blob([lines.join("\n")], { type: "application/x-ndjson" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

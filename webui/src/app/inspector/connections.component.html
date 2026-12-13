@@ -40,6 +40,8 @@
     <!-- Live traffic list -->
     <div class="traffic">
       <div class="traffic-toolbar">
+        <span class="stream-status" [class.on]="streamConnected">● Stream live</span>
+        <span class="stream-status" [class.off]="!streamConnected">● Stream reconnecting…</span>
         <input
           class="filter"
           placeholder="Filter by IP, city, ISP, infohash, torrent…"

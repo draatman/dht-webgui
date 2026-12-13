@@ -14,6 +14,8 @@ import { WorldMapComponent } from "./map/world-map.component";
 import { IpInspectorComponent } from "./ip-inspector.component";
 
 const MAX_ROWS = 1500;
+/** Flush buffered SSE events to the UI at most this often (ms). */
+const FLUSH_INTERVAL_MS = 250;
 
 @Component({
   selector: "app-connections-tab",
@@ -49,9 +51,13 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   selectedIP?: string;
 
   metrics?: CrawlMetrics;
+  streamConnected = true;
 
   private es?: EventSource;
   private metricsTimer?: ReturnType<typeof setInterval>;
+  /** Buffer for batching incoming SSE events to avoid per-event re-renders. */
+  private connBuffer: Connection[] = [];
+  private flushTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
     this.api.connections({ limit: 400 }).subscribe((res) => {
@@ -59,17 +65,10 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
       this.applyFilters();
     });
 
-    this.api.connectionStream().subscribe({
-      next: (conn) => {
-        if (this.paused) return;
-        this.connections.unshift(conn);
-        if (this.connections.length > MAX_ROWS) {
-          this.connections.length = MAX_ROWS;
-        }
-        this.applyFilters();
-      },
-      error: () => this.reconnectLater(),
-    });
+    this.subscribeStream();
+
+    // Flush buffered connections at a controlled rate.
+    this.flushTimer = setInterval(() => this.flushBuffer(), FLUSH_INTERVAL_MS);
 
     this.loadMetrics();
     this.metricsTimer = setInterval(() => this.loadMetrics(), 3000);
@@ -78,17 +77,42 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.es?.close();
     if (this.metricsTimer) clearInterval(this.metricsTimer);
+    if (this.flushTimer) clearInterval(this.flushTimer);
+  }
+
+  private subscribeStream() {
+    this.api.connectionStream().subscribe({
+      next: (conn) => {
+        if (this.paused) return;
+        this.connBuffer.push(conn);
+      },
+      error: () => {
+        this.streamConnected = false;
+        this.reconnectLater();
+      },
+    });
   }
 
   private reconnectLater() {
     setTimeout(() => {
-      this.api.connectionStream().subscribe((conn) => {
-        this.connections.unshift(conn);
-        if (this.connections.length > MAX_ROWS)
-          this.connections.length = MAX_ROWS;
-        this.applyFilters();
-      });
+      this.streamConnected = true;
+      this.subscribeStream();
     }, 3000);
+  }
+
+  /** Flush buffered SSE events into the connections array in one batch. */
+  private flushBuffer() {
+    if (this.connBuffer.length === 0) return;
+
+    const batch = this.connBuffer.splice(0);
+    // Prepend newest-first (buffer is in arrival order).
+    for (let i = batch.length - 1; i >= 0; i--) {
+      this.connections.unshift(batch[i]);
+    }
+    if (this.connections.length > MAX_ROWS) {
+      this.connections.length = MAX_ROWS;
+    }
+    this.applyFilters();
   }
 
   private loadMetrics() {

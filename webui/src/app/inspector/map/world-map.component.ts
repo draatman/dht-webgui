@@ -38,8 +38,8 @@ interface MapArc {
 
 const WIDTH = 1000;
 const HEIGHT = 500;
-const MAX_PULSES = 400;
-const MAX_ARCS = 120;
+const MAX_PULSES = 200;
+const MAX_ARCS = 60;
 const LIFETIME_MS = 30000;
 
 @Component({
