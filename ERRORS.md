@@ -39,21 +39,15 @@ Format:
   (`docker build`, network + container lifecycle) to verify the image and services
   without changing system packages.
 
-## 2026-12-13 — Docker npm ci lock mismatch
-- Error: Node 20/npm 10 rejected `npm ci` in the Docker web stage because
-  `package-lock.json` did not contain Angular 18 packages declared by
-  `package.json`.
-- Root cause: The lockfile was stale.
-- Fix: Switched the Docker web stage to `npm install --legacy-peer-deps`, which
-  resolves this Angular/Transloco dependency graph consistently with Node 20/npm 10.
-  The image then built and passed Angular compilation.
-
-## 2026-12-13 — Docker build Puppeteer install download
-- Error: `npm ci` attempted to download Chrome/Chrome Headless Shell from
-  googlechromelabs.github.io.
-- Root cause: Puppeteer runs its browser postinstall even though this stage only
-  builds static Angular assets.
-- Fix: Set `PUPPETEER_SKIP_DOWNLOAD=true` in the Docker web-stage environment.
+## 2026-12-13 — Puppeteer clean-install dependency resolved
+- Error: A browser download from googlechromelabs.github.io was triggered during
+  `npm ci`, and earlier lock-peer workarounds made Docker unnecessarily complex.
+- Root cause: Puppeteer was listed as a dev dependency even though Karma uses the
+  system Chrome binary in this repository.
+- Fix: Removed `puppeteer` from `webui/package.json`, refreshed
+  `webui/package-lock.json`, and kept Docker's build-stage install on
+  `--legacy-peer-deps` because Node 20/npm 10 resolves the Angular peer graph
+  differently from local npm 11.
 
 ## 2026-12-13 — Docker native runtime DNS
 - Error: The app initially could not resolve the `postgres` hostname, and later logs

@@ -5,7 +5,6 @@ FROM node:20-alpine AS webui
 WORKDIR /webui
 
 COPY webui/package.json webui/package-lock.json ./
-ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN npm install --legacy-peer-deps --no-audit --no-fund
 
 COPY webui/ ./

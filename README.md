@@ -4,7 +4,8 @@
 > UDP+HTTP tracker scraper, offline GeoIP/ISP lookups and a dark 4-tab Web UI on top of
 > upstream bitmagnet. See **[docs/INSTALL.md](docs/INSTALL.md)** to install/run and
 > **[RELEASE.md](RELEASE.md)** for the latest release. Quick start:
-> `docker compose -f docker-compose.prod.yml up -d` → http://localhost:3333/webui
+> `docker compose -f docker-compose.prod.yml up -d --build` from a repository
+> checkout → http://localhost:3333/webui
 
 A self-hosted BitTorrent indexer, DHT crawler, content classifier and torrent search engine with web UI, GraphQL API and Servarr stack integration.
 
@@ -15,7 +16,7 @@ Visit the website at [bitmagnet.io](https://bitmagnet.io).
 ```bash
 go test ./...
 cd webui && npm ci --no-audit --no-fund && npm run lint && npm test
-cd webui && npm run build
+npm run build
 cd .. && go build ./...
 ```
 

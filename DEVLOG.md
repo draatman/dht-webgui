@@ -15,6 +15,9 @@ Workflow rules:
 - **Session 2026-12-13:** focused web type-safety fixes landed; full Go tests pass,
   Angular lint passes, Angular unit tests pass 27/27, and the embedded Angular
   production build passes.
+- **npm:** removed the unused Puppeteer dev dependency. Plain
+  `npm ci --no-audit --no-fund` now succeeds, and the lockfile contains no
+  Puppeteer browser-download dependencies.
 - **Docker:** Docker Engine is ready. Docker Compose v2/plugin is missing from this
   host and external binary/system-package installation is blocked; native Docker
   Engine verification passed:

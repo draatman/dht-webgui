@@ -13,11 +13,11 @@ It needs one external dependency: **PostgreSQL** (13+). Everything else is embed
 Requires Docker 20.10+ with Compose v2.
 
 ```bash
-# 1. Get the compose file + a data directory
-mkdir -p bitmagnet-inspector/data/geoip
-cd bitmagnet-inspector
-curl -fsSL -o docker-compose.prod.yml \
-  https://raw.githubusercontent.com/draatman/dht-webgui/main/docker-compose.prod.yml
+# 1. Clone the repository (the build needs Dockerfile + source context)
+git clone https://github.com/draatman/dht-webgui.git
+cd dht-webgui
+git checkout feat/geoip-live-connections
+mkdir -p data/geoip data/postgres data/bitmagnet
 
 # 2. (Optional but recommended) drop GeoIP databases in data/geoip/
 #    GeoLite2-City.mmdb, GeoLite2-ASN.mmdb   (or dbip-city-lite.mmdb / dbip-asn-lite.mmdb)
