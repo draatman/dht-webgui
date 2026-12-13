@@ -8,36 +8,120 @@ It needs one external dependency: **PostgreSQL** (13+). Everything else is embed
 
 ---
 
-## Quick start (Docker) — recommended
+## Install on your PC (Docker) — recommended
 
-Requires Docker 20.10+ with Compose v2.
+These steps work on Windows, macOS and Linux. Docker builds the application and
+starts PostgreSQL for you; you do not need to install Go, Node.js or PostgreSQL.
+You need an internet connection and enough free disk space for the images and data.
 
-```bash
-# 1. Clone the repository (the build needs Dockerfile + source context)
-git clone https://github.com/draatman/dht-webgui.git
+### 1. Install the prerequisites
+
+- **Windows:** Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+  and [Git for Windows](https://git-scm.com/install/windows). Enable WSL 2 if
+  Docker Desktop asks. Open **PowerShell** for the commands below.
+- **macOS:** Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/)
+  and [Git](https://git-scm.com/install/mac), then open **Terminal**.
+- **Linux:** Install [Docker Engine and the Compose plugin](https://docs.docker.com/engine/install/)
+  and [Git](https://git-scm.com/install/linux), then open a terminal. If your user
+  cannot access Docker, follow Docker's post-install instructions or use `sudo`
+  for Docker commands.
+
+Start Docker Desktop (or the Docker service on Linux) and wait until it is running.
+Check the prerequisites:
+
+```text
+git --version
+docker --version
+docker compose version
+docker info
+```
+
+If `docker info` reports it cannot connect, start Docker and try again. Docker
+20.10 or later and Compose v2 are required.
+
+### 2. Download and start
+
+Run these commands in PowerShell or a terminal. Choose a folder where you want
+to keep the project; the clone creates a `dht-webgui` folder inside it.
+
+```text
+git clone --branch feat/geoip-live-connections https://github.com/draatman/dht-webgui.git
 cd dht-webgui
-git checkout feat/geoip-live-connections
-mkdir -p data/geoip data/postgres data/bitmagnet
+docker compose -f docker-compose.prod.yml up -d --build
+```
 
-# 2. (Optional but recommended) drop GeoIP databases in data/geoip/
-#    GeoLite2-City.mmdb, GeoLite2-ASN.mmdb   (or dbip-city-lite.mmdb / dbip-asn-lite.mmdb)
-#    They are hot-reloaded; you can also upload them later in the Web UI.
+The first build downloads dependencies and may take a while. The database is
+created automatically and migrations run on startup. If the branch cannot be
+found, check that it has been published to GitHub.
 
-# 3. Start
+**For local testing only:** the included Compose file uses a known PostgreSQL
+password and publishes the app ports on all network interfaces. Do not expose it
+to the internet or an untrusted network; use a firewall and configure appropriate
+credentials before any wider deployment.
+
+### 3. Open and check the app
+
+Open **[http://localhost:3333/webui/](http://localhost:3333/webui/)** in your
+browser. You can also open **[http://localhost:3333/api/stats](http://localhost:3333/api/stats)**
+to see a JSON status response.
+
+From the `dht-webgui` folder, check the containers:
+
+```text
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=100 bitmagnet
+docker compose -f docker-compose.prod.yml logs --tail=100 postgres
+```
+
+The application should show `healthy` after startup and PostgreSQL should be
+running. Empty counters or a blank map at first do not necessarily indicate an
+error: discovering peers takes time, needs working network/DNS, and location
+data requires optional GeoIP databases.
+
+### 4. Stop and start again
+
+Run these from the `dht-webgui` folder:
+
+```text
+# Stop the containers without deleting your data
+docker compose -f docker-compose.prod.yml down
+
+# Start them again
 docker compose -f docker-compose.prod.yml up -d
-
-# 4. Open the UI
-#    http://localhost:3333/webui
 ```
 
-The image is published to GitHub Container Registry on every tagged release:
+PostgreSQL data lives in `data/postgres`, application data in `data/bitmagnet`,
+and optional GeoIP files in `data/geoip`. Keep these folders if you want to keep
+your data; do not delete the PostgreSQL directory to troubleshoot a startup.
 
-```bash
-docker pull ghcr.io/draatman/dht-webgui:latest
-```
+### Troubleshooting
 
-To use the published image instead of building locally, replace `build: .` with
-`image: ghcr.io/draatman/dht-webgui:latest` in `docker-compose.prod.yml`.
+- **Docker cannot connect:** start Docker Desktop or the Docker service and rerun
+  `docker info`. On Linux, also check your user's Docker permissions.
+- **Build fails with `Missing: @angular/core@17.2.0 from lock file`:** an older
+  checkout uses `npm ci` in the Dockerfile and fails with Node 20's npm. In that
+  checkout, open `Dockerfile` in a text editor and replace
+  `RUN npm ci --no-audit --no-fund` with:
+
+  ```dockerfile
+  RUN PUPPETEER_SKIP_DOWNLOAD=true npm install --legacy-peer-deps --no-audit --no-fund
+  ```
+
+  Save the file, then rerun `docker compose -f docker-compose.prod.yml up -d --build`
+  (use `sudo` if needed). The current Dockerfile already uses the compatible
+  install command; the Puppeteer setting is needed for older checkouts that
+  still include that dependency.
+- **Port already in use:** another program may be using 3333, 3334 or 6881.
+  Stop that program or change the corresponding **host** port in
+  `docker-compose.prod.yml`. For example, `3335:3333` makes the UI available at
+  `http://localhost:3335/webui/`.
+- **App does not open or is unhealthy:** run the `ps` and `logs` commands above.
+  Check that PostgreSQL is healthy and wait for migrations to complete.
+- **No peers or tracker results:** check DNS, internet access and firewall rules.
+  Container logs can show failed DNS lookups; allow outbound traffic as needed.
+  Inbound UDP ports can improve reach but are not required for this initial test.
+- **No locations on the map:** the optional GeoIP databases are not included.
+  See [GeoIP / ISP databases](#geoip--isp-databases-offline) below.
 
 ### Build the image yourself
 
@@ -151,7 +235,9 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 - **Never committed / never in the image:** `.mmdb` files are git-ignored and mounted
   via the `./data/geoip` volume.
 
-Download links and licensing notes: [`data/geoip/README.md`](../data/geoip/README.md).
+Obtain compatible databases from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/)
+or [DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their
+licensing and download instructions.
 
 ---
 
@@ -199,12 +285,11 @@ docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs --tail=200 postgres
 docker compose -f docker-compose.prod.yml logs --tail=200 bitmagnet
 curl -fsS http://127.0.0.1:3333/api/stats
-curl -fsSI http://127.0.0.1:3333/webui
+curl -fsSL -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3333/webui/
 ```
 
-The web UI should return HTTP 200 at `/webui`, and `/api/stats` should return
-JSON. A missing Compose v2 plugin is a host prerequisite; install Docker Compose
-or use the Docker CLI equivalents if Compose is unavailable.
+The web UI should return HTTP 200 after following redirects, and `/api/stats`
+should return JSON. A missing Compose v2 plugin is a host prerequisite.
 
 Before starting a source build, run:
 
@@ -227,8 +312,8 @@ disable Chrome's sandbox by default.
 ## Upgrading
 
 ```bash
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
+git pull --ff-only
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Database migrations run automatically on start (goose). Your Postgres volume and GeoIP

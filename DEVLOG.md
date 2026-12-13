@@ -12,6 +12,9 @@ Workflow rules:
 
 ## Current Status
 
+- **PC install guide:** `docs/INSTALL.md` now has Windows, macOS and Linux
+  Docker setup, startup, verification, persistence and troubleshooting steps,
+  including the npm peer-dependency failure in older Dockerfile checkouts.
 - **Session 2026-12-13:** focused web type-safety fixes landed; full Go tests pass,
   Angular lint passes, Angular unit tests pass 27/27, and the embedded Angular
   production build passes.
