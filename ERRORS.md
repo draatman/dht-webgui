@@ -14,6 +14,24 @@ Format:
 
 ---
 
+## 2026-12-13 — Compose and DHT blocklist implementation blocked
+- Error: Docker Compose is unavailable, and reading the DHT server
+  configuration file was denied by session authorization.
+- Impact: Compose upgrade/rollback validation and safe implementation of a
+  network-level PeerBlock-compatible blocklist remain incomplete. Automatic
+  alert delivery and resource dashboards are also not yet implemented.
+- Follow-up: An authorized agent with Compose access should work only with
+  disposable isolated resources, verify the actual filtering boundaries and
+  deployment/rollback behavior, and document results in both project logs.
+
+## 2026-12-13 — Infohash estimate validation
+- Error: A bounded estimator initially returned 2 for 20 sequential test
+  values because the library's default hash distributed them poorly.
+- Fix: Inputs are pre-hashed using SHA-256 and a 50,000-item estimator
+  accuracy regression was added. The follow-up event race test passed.
+- Limitation: Both lifetime distinct counts and recent discovery rates are
+  estimates, not exact counts; the stable filter can forget old hashes.
+
 ## 2026-12-13 — Recent connection history omitted valid events
 - Error: A recent event could be missing from the initial live connection
   history when an older timestamp appeared after it in insertion order.
@@ -47,9 +65,8 @@ Format:
   tracker URLs. It now searches recorded tracker associations, which excludes
   torrents with no stored scrape. Tracker health no longer counts untested
   trackers as healthy; scrape writes are transactional and failures propagate.
-- Distinct-infohash stats previously scanned the entire hash map on every
-  request. A cumulative atomic count removes that scan, but the underlying map
-  still grows with unique hashes and needs a bounded or persistent design.
+- Distinct-infohash stats previously required an unbounded hash map. A bounded
+  probabilistic estimator now replaces it; see the estimate limitations above.
 - Basic-auth requests with a mismatched `Origin` are now rejected, but missing
   origins are allowed and the check does not provide complete CSRF protection.
   Authentication and reverse-proxy settings need further security review and

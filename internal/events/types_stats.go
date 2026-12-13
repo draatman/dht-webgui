@@ -68,7 +68,7 @@ type CrawlMetrics struct {
 	KnownHashes int `json:"knownHashes"`
 	// PacketsPerSecond is DHT packets observed in the last second.
 	PacketsPerSecond float64 `json:"packetsPerSecond"`
-	// InfohashesPerMinute is infohashes discovered in the last minute.
+	// InfohashesPerMinute estimates newly observed infohashes over five minutes.
 	InfohashesPerMinute float64 `json:"infohashesPerMinute"`
 	// MetadataFetchPerMinute is successful BEP 9 fetches in the last minute.
 	MetadataFetchPerMinute float64 `json:"metadataFetchPerMinute"`
@@ -76,7 +76,7 @@ type CrawlMetrics struct {
 	MetadataFetchSuccessRatio float64 `json:"metadataFetchSuccessRatio"`
 	// TotalConnections is the cumulative number of connection events.
 	TotalConnections uint64 `json:"totalConnections"`
-	// TotalInfohashes is the cumulative number of distinct infohashes seen.
+	// TotalInfohashes is an estimate of distinct infohashes seen since startup.
 	TotalInfohashes uint64 `json:"totalInfohashes"`
 	// TotalMetadataFetches is the cumulative number of successful fetches.
 	TotalMetadataFetches uint64 `json:"totalMetadataFetches"`
