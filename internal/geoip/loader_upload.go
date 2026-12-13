@@ -50,7 +50,7 @@ func (l *loader) Upload(role string, r io.Reader) (string, error) {
 	}
 
 	// Validate before replacing the live file.
-	if valErr := maxmindOpenCheck(tmpName); valErr != nil {
+	if valErr := maxmindOpenCheck(tmpName, strings.ToLower(strings.TrimSpace(role))); valErr != nil {
 		_ = os.Remove(tmpName)
 
 		return "", valErr
@@ -69,13 +69,20 @@ func (l *loader) Upload(role string, r io.Reader) (string, error) {
 	return target, nil
 }
 
-func maxmindOpenCheck(path string) error {
+func maxmindOpenCheck(path, role string) error {
 	db, err := openMaxmind(path)
 	if err != nil {
 		return err
 	}
 
-	db.close()
+	defer db.close()
+	dbType := strings.ToLower(db.reader.Metadata.DatabaseType)
+	if role == "isp" {
+		role = "asn"
+	}
+	if !strings.Contains(dbType, role) {
+		return fmt.Errorf("%w: database type %q does not match %s", ErrInvalidDatabase, db.reader.Metadata.DatabaseType, role)
+	}
 
 	return nil
 }

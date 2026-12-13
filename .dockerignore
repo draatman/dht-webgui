@@ -4,6 +4,8 @@
 .gitignore
 .env
 .env.*
+GeoLite*.zip
+**/GeoLite*.zip
 dist
 bitmagnet
 /data

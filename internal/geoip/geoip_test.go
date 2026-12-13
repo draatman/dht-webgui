@@ -17,10 +17,14 @@ import (
 
 // writeCityDB writes a minimal but valid GeoLite2-City-shaped MMDB.
 func writeCityDB(t *testing.T, path string) {
+	writeGeoDB(t, path, "GeoLite2-City")
+}
+
+func writeGeoDB(t *testing.T, path, dbType string) {
 	t.Helper()
 
 	w, err := mmdbwriter.New(mmdbwriter.Options{
-		DatabaseType:            "GeoLite2-City",
+		DatabaseType:            dbType,
 		RecordSize:              24,
 		IncludeReservedNetworks: true,
 	})
@@ -170,6 +174,22 @@ func TestLoaderMissingDBs(t *testing.T) {
 	}
 }
 
+func TestCountryFallbackWithoutCity(t *testing.T) {
+	dir := t.TempDir()
+	writeGeoDB(t, filepath.Join(dir, "GeoLite2-Country.mmdb"), "GeoLite2-Country")
+	l, err := New(Config{Directory: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := l.Status()
+	if !st.CountryReady || st.CityReady {
+		t.Fatalf("incorrect country or city status: %+v", st)
+	}
+	if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.CountryCode != "NL" {
+		t.Fatalf("country fallback failed: %+v", loc)
+	}
+}
+
 func TestLoaderPrivateNetwork(t *testing.T) {
 	dir := t.TempDir()
 
@@ -247,6 +267,29 @@ func TestInvalidUploadPreservesDatabase(t *testing.T) {
 	}
 	if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.City != "Amsterdam" {
 		t.Fatalf("existing database no longer usable: %+v", loc)
+	}
+}
+
+func TestUploadWrongDatabaseRolePreservesExisting(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "GeoLite2-City.mmdb")
+	writeCityDB(t, path)
+	asnPath := filepath.Join(t.TempDir(), "asn.mmdb")
+	writeASNDB(t, asnPath)
+	asn, err := os.Open(asnPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer asn.Close()
+	l, err := New(Config{Directory: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Upload("city", asn); err == nil {
+		t.Fatal("expected role mismatch")
+	}
+	if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.City != "Amsterdam" {
+		t.Fatalf("existing city database lost: %+v", loc)
 	}
 }
 

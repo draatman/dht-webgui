@@ -1,8 +1,13 @@
 package api
 
 import (
+	"archive/zip"
 	"errors"
+	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
+	"path"
 	"strings"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/events"
@@ -57,8 +62,8 @@ func (h *handlers) geoipUpload(c *gin.Context) {
 		return
 	}
 
-	if fileHeader.Size > 2<<30 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "file too large (max 2GB)"})
+	if fileHeader.Size > 512<<20 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file too large (max 512MB)"})
 		return
 	}
 
@@ -69,7 +74,18 @@ func (h *handlers) geoipUpload(c *gin.Context) {
 	}
 	defer f.Close()
 
-	path, err := h.geoip.Upload(role, f)
+	var reader io.Reader = f
+	if strings.HasSuffix(strings.ToLower(fileHeader.Filename), ".zip") {
+		entry, zipErr := geoipZipEntry(f, fileHeader.Size, role)
+		if zipErr != nil {
+			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": zipErr.Error()})
+			return
+		}
+		defer entry.Close()
+		reader = entry
+	}
+
+	path, err := h.geoip.Upload(role, reader)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if errors.Is(err, geoip.ErrUnknownRole) {
@@ -89,6 +105,39 @@ func (h *handlers) geoipUpload(c *gin.Context) {
 
 	h.logger.Infof("geoip upload: role=%s path=%s", role, path)
 	c.JSON(http.StatusOK, gin.H{"path": path, "status": st})
+}
+
+// geoipZipEntry streams only the requested database; archive paths are never extracted.
+func geoipZipEntry(f multipart.File, size int64, role string) (io.ReadCloser, error) {
+	names := map[string]string{
+		"city": "GeoLite2-City.mmdb", "asn": "GeoLite2-ASN.mmdb",
+		"country": "GeoLite2-Country.mmdb",
+	}
+	name, ok := names[strings.ToLower(strings.TrimSpace(role))]
+	if !ok {
+		return nil, geoip.ErrUnknownRole
+	}
+	z, err := zip.NewReader(f, size)
+	if err != nil {
+		return nil, fmt.Errorf("invalid ZIP: %w", err)
+	}
+	var selected *zip.File
+	for _, entry := range z.File {
+		if path.Base(entry.Name) != name {
+			continue
+		}
+		if selected != nil || !entry.Mode().IsRegular() || entry.UncompressedSize64 > 512<<20 {
+			return nil, fmt.Errorf("ZIP must contain one regular %s under 512MB", name)
+		}
+		selected = entry
+	}
+	if selected == nil {
+		return nil, fmt.Errorf("ZIP does not contain %s", name)
+	}
+	if selected.Method != zip.Store && selected.Method != zip.Deflate {
+		return nil, fmt.Errorf("unsupported ZIP compression method %d; extract %s and upload the MMDB", selected.Method, name)
+	}
+	return selected.Open()
 }
 
 // getIP returns the full Honeypot-style inspector payload for one IP.

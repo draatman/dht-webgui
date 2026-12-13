@@ -73,6 +73,7 @@
         <div class="status-chips">
           <span class="chip" [class.on]="geoip.cityReady">City {{ geoip.cityReady ? "ready" : "missing" }}</span>
           <span class="chip" [class.on]="geoip.asnReady">ASN {{ geoip.asnReady ? "ready" : "missing" }}</span>
+          <span class="chip" [class.on]="geoip.countryReady">Country {{ geoip.countryReady ? "ready" : "missing" }}</span>
           <span class="chip">Cache {{ geoip.cacheSize | number }} ({{ geoip.cacheHits | number }} hits)</span>
           @if (geoip.lastError) {
             <span class="chip err">{{ geoip.lastError }}</span>
@@ -81,7 +82,7 @@
 
         <div class="dropgrid">
           <div class="drop">
-            <h3>City / Country</h3>
+            <h3>City</h3>
             <p class="files">
               @if (geoipFile("city"); as f) {
                 @if (f.found) {
@@ -93,8 +94,8 @@
               }
             </p>
             <label class="upload">
-              <input type="file" accept=".mmdb" (change)="onFileSelected('city', $event)" />
-              Upload GeoLite2-City.mmdb / dbip-city-lite.mmdb
+              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('city', $event)" />
+              Select City MMDB or GeoLite2-City ZIP
             </label>
           </div>
 
@@ -111,8 +112,25 @@
               }
             </p>
             <label class="upload">
-              <input type="file" accept=".mmdb" (change)="onFileSelected('asn', $event)" />
-              Upload GeoLite2-ASN.mmdb / dbip-asn-lite.mmdb
+              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('asn', $event)" />
+              Select ASN MMDB or GeoLite2-ASN ZIP
+            </label>
+          </div>
+          <div class="drop">
+            <h3>Country</h3>
+            <p class="files">
+              @if (geoipFile("country"); as f) {
+                @if (f.found) {
+                  <span class="mono">{{ f.name }}</span>
+                  <small>built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                } @else {
+                  <small class="warn">Not loaded. Obtain GeoLite2 Country from MaxMind.</small>
+                }
+              }
+            </p>
+            <label class="upload">
+              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('country', $event)" />
+              Select Country MMDB or GeoLite2-Country ZIP
             </label>
           </div>
         </div>
@@ -126,6 +144,7 @@
 
       <p class="note">
         Files are also watched on disk in <span class="mono">./data/geoip/</span> and hot-reloaded automatically.
+        ZIP uploads support stored or deflate compression; extract LZMA ZIPs first and upload the MMDB.
         This product includes GeoLite Data created by MaxMind, available from
         <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
       </p>

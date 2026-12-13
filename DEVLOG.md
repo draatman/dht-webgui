@@ -12,6 +12,12 @@ Workflow rules:
 
 ## Current Status
 
+- **Country and archives:** the existing GeoIP screen accepts City, ASN and
+  Country MMDBs or matching stored/deflate GeoLite ZIPs; the updater requests all three.
+  The remote ZIPs use LZMA and require local extraction before upload because
+  adding an LZMA dependency was denied.
+  The remote `feat/geoip-live-connections` branch has three ZIPs, not included
+  here. See `ERRORS.md` for the redistribution and history concern.
 - **Deployment follow-up:** this branch binds the unauthenticated UI to
   loopback, preserves BitTorrent port mappings, excludes `.env` files from the
   Docker context, and documents SSH tunnelling and the reported missing-network
@@ -22,7 +28,7 @@ Workflow rules:
 - **MaxMind updater:** optional Compose overlay runs MaxMind's official
   `geoipupdate` against the existing watched GeoIP directory. See the install
   guide for credentials, update monitoring, attribution, and license obligations.
-  The updater image pull was denied and authenticated downloads were not tested.
+  Updater image v8.0.0 runs; authenticated downloads were not tested.
 - **GeoIP:** invalid manual uploads are tested not to replace the current MMDB;
   loader reloads keep mapped files open while concurrent lookups use them.
 - **Checks:** `go test ./...`, `go test -race ./internal/geoip/...`, Angular

@@ -18,6 +18,7 @@ yarn-error.log
 # GeoIP databases (never commit — large + licensed)
 *.mmdb
 *.mmdb.gz
+GeoLite*.zip
 /data/geoip/*.mmdb
 /data/geoip/**/*.mmdb
 !/data/geoip/README.md

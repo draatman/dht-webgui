@@ -9,7 +9,7 @@ import (
 
 // Candidate file names, in priority order, for each role.
 var (
-	cityFileNames    = []string{"GeoLite2-City.mmdb", "dbip-city-lite.mmdb", "GeoLite2-Country.mmdb", "dbip-country-lite.mmdb"}
+	cityFileNames    = []string{"GeoLite2-City.mmdb", "dbip-city-lite.mmdb"}
 	asnFileNames     = []string{"GeoLite2-ASN.mmdb", "dbip-asn-lite.mmdb"}
 	countryFileNames = []string{"GeoLite2-Country.mmdb", "dbip-country-lite.mmdb"}
 )

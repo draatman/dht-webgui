@@ -57,8 +57,9 @@ type Status struct {
 	// UpdatedAt is when the status was last refreshed (unix milliseconds).
 	UpdatedAt int64 `json:"updatedAt"`
 	// City and ASN resolve flags, useful for a simple "ready" banner.
-	CityReady bool `json:"cityReady"`
-	ASNReady  bool `json:"asnReady"`
+	CityReady    bool `json:"cityReady"`
+	ASNReady     bool `json:"asnReady"`
+	CountryReady bool `json:"countryReady"`
 	// ReloadCount counts successful reloads since process start.
 	ReloadCount uint64 `json:"reloadCount"`
 	// LastError is the most recent reload error, if any.

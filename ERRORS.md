@@ -27,8 +27,24 @@ Format:
 - Follow-up: The repeated request allowed consultation of MaxMind's published
   EULA and official updater documentation. The optional updater is configured
   separately; actual authenticated downloads still require user credentials.
-- Pulling the official updater image was denied, so the updater container was
-  not run in this environment. Compose is also unavailable here.
+- An earlier updater image pull was denied. Later, updater image v8.0.0 was
+  pulled and its binary version checked;
+  authenticated updates require the operator's own credentials. Compose
+  remains unavailable. A fresh request to execute npm 10 from the registry
+  was denied; npm 10 lock repair remains blocked.
+
+## 2026-12-13 — GeoLite ZIPs present on another branch
+- `origin/feat/geoip-live-connections` contains City, ASN and Country ZIPs,
+  each containing its named MMDB. They are not present on this branch.
+- MaxMind's EULA requires distributors to impose substantially similar terms
+  on recipients and destroy old databases within 30 days of an update. Public
+  Git access and history may make this difficult; the owner must review the
+  archives and historical copies against the license. No remote branch or
+  history was deleted.
+- The three ZIPs use LZMA compression and passed Python's archive integrity
+  check. Go's standard ZIP reader cannot decompress LZMA; a request to add a
+  decoder dependency was denied. Extract these ZIPs locally with an
+  LZMA-capable tool and upload the matching MMDB instead.
 
 ## 2026-12-13 — App container missing Docker network attachment
 - Error: A user's Bitmagnet container restarted because it could not reach or

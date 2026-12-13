@@ -114,6 +114,7 @@ export interface GeoipStatus {
   updatedAt: number;
   cityReady: boolean;
   asnReady: boolean;
+  countryReady: boolean;
   reloadCount: number;
   lastError?: string;
   files: GeoipFileInfo[];

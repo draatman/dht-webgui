@@ -243,16 +243,24 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 |---|---|
 | `GeoLite2-City.mmdb` / `dbip-city-lite.mmdb` | country, city, lat/lon, timezone |
 | `GeoLite2-ASN.mmdb` / `dbip-asn-lite.mmdb` | ASN number + ISP / organisation |
+| `GeoLite2-Country.mmdb` / `dbip-country-lite.mmdb` | country fallback when City does not resolve a country |
 
 - **Hot-reload:** dropping a file into the directory reloads it within a few seconds —
   no restart.
-- **Web upload:** the **Trackers & GeoIP** tab has an uploader for each role.
+- **Web upload:** the **Trackers & GeoIP** tab lets you select an MMDB or
+  GeoLite2 ZIP separately for City, ASN and Country. A ZIP must contain exactly
+  one matching GeoLite2 MMDB for that role. The app streams that file without
+  extracting archive paths, checks the MMDB type, and replaces the old file
+  only after validation. ZIP uploads support stored or deflate compression
+  only; the ZIPs on `feat/geoip-live-connections` use LZMA and must first be
+  extracted locally using an LZMA-capable tool such as 7-Zip, then uploaded as
+  MMDB files. The maximum upload and expanded MMDB size is 512 MB.
 - **Never committed / never in the image:** `.mmdb` files are git-ignored and mounted
   via the `./data/geoip` volume.
 
 ### Automatic MaxMind updates
 
-The optional MaxMind `geoipupdate` container downloads GeoLite2 City and ASN.
+The optional MaxMind `geoipupdate` container downloads GeoLite2 City, ASN and Country.
 Lookups remain offline; only the updater contacts MaxMind. Create a free
 [MaxMind account](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/),
 accept the license, and obtain your account ID and license key. On the host, create
@@ -281,7 +289,10 @@ checks its checksum, then replaces that database atomically. Failed downloads
 leave the existing file intact; check logs and container health and fix failures
 promptly. City and ASN update independently. The app watches the shared
 directory and reloads changed databases within a few seconds. Check readiness
-and build dates in **Trackers & GeoIP** or `/api/geoip/status`. The updater
+and build dates in **Trackers & GeoIP** or `/api/geoip/status`. If Country is
+missing, download GeoLite2 Country from your MaxMind account and upload its
+ZIP/MMDB, or enable the updater. City can still provide country information.
+The updater
 requires outbound DNS and HTTPS for downloads, including redirects to MaxMind's
 download hosts; the application does not send IP lookups to MaxMind. No MaxMind
 credentials are needed if updating manually.
@@ -299,6 +310,13 @@ includes GeoLite Data created by MaxMind, available from
 Alternatively, manually obtain compatible databases from
 [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) or
 [DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their terms.
+The `feat/geoip-live-connections` branch currently contains City, ASN and
+Country ZIP archives. They are not bundled into this branch or installed
+automatically. MaxMind requires distributors to impose substantially similar
+license obligations on recipients, including deletion of old versions; a
+public repository and its history may not enforce those obligations. The
+repository owner should review redistribution terms and remove the archives
+and accessible historical copies if needed. Prefer account-based downloads.
 
 ---
 
