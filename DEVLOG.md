@@ -82,10 +82,12 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 
 ## Exact Next Step
 
-1. Commit + push (no GitHub credentials in this container — operator runs the push).
-2. Optional polish: heat-map aggregation in `WorldMapComponent` (currently dot mode is primary),
-   `GeneralMap` country-choropleth toggle, and a `Trackers` scrape scheduler toggle in the UI.
-3. Optional: pre-download a real `GeoLite2-City.mmdb` into `data/geoip/` for full geo coverage.
+1. (Done) Branch pushed to `draatman/dht-webgui` — open the PR:
+   <https://github.com/draatman/dht-webgui/pull/new/feat/geoip-live-connections>
+2. Optional polish: heat-map aggregation in `WorldMapComponent` (dot mode is primary),
+   a country-choropleth toggle, and a UI toggle for the tracker scrape scheduler.
+3. Optional: pre-download a real `GeoLite2-City.mmdb` + `GeoLite2-ASN.mmdb` into
+   `data/geoip/` for full geo coverage (git-ignored).
 
 ## Environment Notes
 
@@ -94,8 +96,21 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 - **PostgreSQL was installed for live testing** via the Zonky embedded binaries:
   `https://repo1.maven.org/maven2/io/zonky/test/postgres/embedded-postgres-binaries-linux-amd64/16.2.0/*.jar`
   → extracted `postgres-linux-x86_64.txz` → `initdb`/`pg_ctl` under `/tmp/pg/root/bin` (see ERRORS.md).
-- **No GitHub credentials** — pushes are prepared locally; operator runs `git push`.
 - `node_modules` had to be reinstalled (`npm install`) because a prior partial install left it
   incomplete; `mmdbwriter` is test-only in go.mod.
+
+## Git remotes / push status
+
+- `origin` → `https://github.com/draatman/dht-webgui.git` (**your repo** — push target).
+- `upstream` → `https://github.com/bitmagnet-io/bitmagnet.git` (read-only base we forked).
+- Branch `feat/geoip-live-connections` is **pushed** and tracking `origin/feat/geoip-live-connections`
+  (HEAD `89568db`). PR link: <https://github.com/draatman/dht-webgui/pull/new/feat/geoip-live-connections>
+- Existing branches on `origin` (`master`, `beta`, `beta1`, `bitmagnet-extended`) were **not**
+  touched. This Go + Angular + Postgres implementation lives on the new branch only.
+
+Notes: the earlier "403 Permission denied" was because `origin` still pointed at the upstream
+`bitmagnet-io/bitmagnet` org repo (you can't push there). Renaming it to `upstream` and pointing
+`origin` at `draatman/dht-webgui` fixed it — the push then succeeded.
+
 
 

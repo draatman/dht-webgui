@@ -56,11 +56,19 @@ Format:
   was NOT saved to `package.json`, so the map data is committed directly at
   `webui/src/assets/map/world-110m.json` (no runtime npm dependency).
 
-## 2026-12-13 — No GitHub credentials in dev container
-- Error: `git push` cannot authenticate (no `gh`, no token, no credential helper).
-- Root cause: The sandbox has no access to the operator's GitHub account.
-- Fix: All work is committed locally on `feat/geoip-live-connections`; the
-  operator runs the documented `git push` / PR command with their own credentials.
+## 2026-12-13 — GitHub push: 403 Permission denied → RESOLVED
+- Error: `git push -u origin feat/geoip-live-connections` → `remote: Permission to
+  bitmagnet-io/bitmagnet.git denied to draatman. fatal: ... error: 403`.
+- Root cause: The clone's `origin` remote still pointed at the **upstream**
+  `github.com/bitmagnet-io/bitmagnet` org repo, which `draatman` cannot push to. This was
+  NOT a missing-credentials problem (the 403 already proved the environment authenticates
+  as `draatman`).
+- Fix: `git remote rename origin upstream` (keep the read-only base) then
+  `git remote add origin https://github.com/draatman/dht-webgui.git`, and
+  `git push -u origin feat/geoip-live-connections`. Push succeeded as a **new branch**;
+  existing `master`/`beta`/`beta1`/`bitmagnet-extended` branches were left untouched.
+  PR: <https://github.com/draatman/dht-webgui/pull/new/feat/geoip-live-connections>
+
 
 ## 2026-12-13 — Pre-existing separate repo at /home/dhtdev/bitmagnet (context, not a bug)
 - Note: A different earlier session produced a **separate** SQLite + template-UI
