@@ -1,17 +1,24 @@
 import {
   ChangeDetectorRef,
   Component,
+  NgZone,
   OnDestroy,
   OnInit,
+  ViewChild,
   inject,
 } from "@angular/core";
 import { CommonModule, DatePipe, DecimalPipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { ScrollingModule } from "@angular/cdk/scrolling";
+import {
+  CdkVirtualScrollViewport,
+  ScrollingModule,
+} from "@angular/cdk/scrolling";
+import { Subscription, retry } from "rxjs";
 import { InspectorApi } from "./inspector-api.service";
 import { Connection, CrawlMetrics } from "./models";
 import { WorldMapComponent } from "./map/world-map.component";
 import { IpInspectorComponent } from "./ip-inspector.component";
+import { mergeNewestById } from "./live-feed";
 
 const MAX_ROWS = 1500;
 
@@ -33,6 +40,8 @@ const MAX_ROWS = 1500;
 export class ConnectionsComponent implements OnInit, OnDestroy {
   private api = inject(InspectorApi);
   private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
+  @ViewChild(CdkVirtualScrollViewport) viewport?: CdkVirtualScrollViewport;
 
   connections: Connection[] = [];
   filtered: Connection[] = [];
@@ -50,25 +59,50 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
 
   metrics?: CrawlMetrics;
 
-  private es?: EventSource;
+  feedError = "";
+  private pending: Connection[] = [];
+  private subscriptions = new Subscription();
+  private flushTimer?: ReturnType<typeof setInterval>;
   private metricsTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
-    this.api.connections({ limit: 400 }).subscribe((res) => {
-      this.connections = res.connections;
-      this.applyFilters();
-    });
+    this.subscriptions.add(
+      this.api.connections({ limit: 400 }).subscribe({
+        next: (res) => {
+          this.connections = mergeNewestById(
+            this.connections,
+            res.connections,
+            MAX_ROWS,
+          );
+          this.applyFilters();
+        },
+        error: () => (this.feedError = "Could not load traffic history."),
+      }),
+    );
 
-    this.api.connectionStream().subscribe({
-      next: (conn) => {
-        if (this.paused) return;
-        this.connections.unshift(conn);
-        if (this.connections.length > MAX_ROWS) {
-          this.connections.length = MAX_ROWS;
-        }
-        this.applyFilters();
-      },
-      error: () => this.reconnectLater(),
+    this.subscriptions.add(
+      this.api
+        .connectionStream((status) => {
+          this.feedError =
+            status === "reconnecting" ? "Traffic stream reconnecting." : "";
+        })
+        .pipe(retry({ delay: 3000 }))
+        .subscribe((conn) => {
+          if (this.paused) return;
+          this.pending.push(conn);
+          if (this.pending.length > MAX_ROWS) this.pending.shift();
+        }),
+    );
+    this.zone.runOutsideAngular(() => {
+      this.flushTimer = setInterval(() => {
+        if (!this.pending.length) return;
+        const batch = this.pending.splice(0);
+        this.zone.run(() => {
+          if (this.paused) return;
+          this.connections = mergeNewestById(this.connections, batch, MAX_ROWS);
+          this.applyFilters();
+        });
+      }, 500);
     });
 
     this.loadMetrics();
@@ -76,19 +110,9 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.es?.close();
+    this.subscriptions.unsubscribe();
+    if (this.flushTimer) clearInterval(this.flushTimer);
     if (this.metricsTimer) clearInterval(this.metricsTimer);
-  }
-
-  private reconnectLater() {
-    setTimeout(() => {
-      this.api.connectionStream().subscribe((conn) => {
-        this.connections.unshift(conn);
-        if (this.connections.length > MAX_ROWS)
-          this.connections.length = MAX_ROWS;
-        this.applyFilters();
-      });
-    }, 3000);
   }
 
   private loadMetrics() {
@@ -126,6 +150,15 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
 
   togglePause() {
     this.paused = !this.paused;
+    this.pending = [];
+    if (!this.paused) this.viewport?.scrollToOffset(0);
+  }
+
+  onTrafficScroll() {
+    if (!this.paused && (this.viewport?.measureScrollOffset("top") ?? 0) > 10) {
+      this.paused = true;
+      this.pending = [];
+    }
   }
 
   toggleColorMode() {

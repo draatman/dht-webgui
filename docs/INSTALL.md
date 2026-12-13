@@ -110,9 +110,10 @@ your data; do not delete the PostgreSQL directory to troubleshoot a startup.
 - **Docker cannot connect:** start Docker Desktop or the Docker service and rerun
   `docker info`. On Linux, also check your user's Docker permissions.
 - **Build fails with `Missing: @angular/core@17.2.0 from lock file`:**
-  the checked-in lockfile requires repair for npm 10 / Node 20. The Dockerfile
-  uses `npm ci`, but a Node 20 Docker build still fails with this error.
-  See `ERRORS.md`; do not treat this branch as deployment-ready.
+  older checkouts contain an incomplete lockfile. Use the updated
+  `webui/package-lock.json` from this branch; it was regenerated with Node 20
+  and npm 10 and verified with `npm ci` and a Docker build. Preserve local
+  changes before switching branches or updating your checkout.
 - **Port already in use:** another program may be using 3333, 3334 or 6881.
   Stop that program or change the corresponding **host** port in
   `docker-compose.prod.yml`. For example, `127.0.0.1:3335:3333` makes the UI available at
@@ -255,6 +256,11 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
   only; the ZIPs on `feat/geoip-live-connections` use LZMA and must first be
   extracted locally using an LZMA-capable tool such as 7-Zip, then uploaded as
   MMDB files. The maximum upload and expanded MMDB size is 512 MB.
+- The app writes validated uploads to its configured `GEOIP_DIRECTORY`
+  (`/data/geoip` in Compose) with mode `0644`; it must have write access to
+  that directory. The updater uses the same mounted directory. If running
+  either container under a custom UID, grant that UID directory access without
+  making the directory world-writable or recursively changing permissions.
 - **Never committed / never in the image:** `.mmdb` files are git-ignored and mounted
   via the `./data/geoip` volume.
 

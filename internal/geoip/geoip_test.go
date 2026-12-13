@@ -232,6 +232,14 @@ func TestLoaderUploadHotReload(t *testing.T) {
 		t.Errorf("unexpected upload path %q", path)
 	}
 
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o644 {
+		t.Errorf("uploaded database permissions = %04o, want 0644", info.Mode().Perm())
+	}
+
 	loc := l.Lookup(netip.MustParseAddr("145.5.5.5"))
 	if loc.CountryCode != "NL" {
 		t.Errorf("after upload: got %+v", loc)

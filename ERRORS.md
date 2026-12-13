@@ -14,13 +14,23 @@ Format:
 
 ---
 
-## 2026-12-13 — Lockfile repair blocked
+## 2026-12-13 — Empty live activity log and fast-moving feeds
+- Error: The Live Log stayed empty and activity/map updates were difficult to
+  follow at high event rates.
+- Root cause: Connection activity had no log producer; both views also rendered
+  each streamed event immediately, and the map replayed existing rows.
+- Fix: Publish connection activity as log entries, batch UI updates, limit map
+  animations, virtualize log rows, and pause feeds when scrolling to history.
+  The log shows activity events, not the complete application log.
+- Verification limitation: The full Go suite is blocked by the existing local
+  syntax error in `internal/api/geoip_test.go`; a previous authorization
+  denied modifying that file. Browser verification used simulated SSE data.
+
+## 2026-12-13 — npm 10 lockfile mismatch (resolved locally)
 - Error: npm 10 reports missing `@angular/core@17.2.0` in the lockfile. The
   transloco keys manager depends on Angular compiler 17.2.0, whose matching
   core peer is absent. Offline lock regeneration lacked cached metadata;
-  online regeneration was denied. The Dockerfile now uses `npm ci`, but the
-  Docker build fails at that step with the same missing-peer error.
-- Next step: authorize lockfile repair with the Node 20/npm 10 toolchain.
+  online regeneration was initially denied. The Dockerfile uses `npm ci`.
 - Follow-up: Local `npm install --package-lock-only` under npm 11 left the
   lockfile unchanged. The Node 20 Docker lock-generation action and an npm 10
   execution were denied; neither was retried.
@@ -31,7 +41,10 @@ Format:
   pulled and its binary version checked;
   authenticated updates require the operator's own credentials. Compose
   remains unavailable. A fresh request to execute npm 10 from the registry
-  was denied; npm 10 lock repair remains blocked.
+  was denied at that time.
+- Resolution: After the user's later request, regenerated the lockfile using
+  Node 20/npm 10 in an isolated container. A clean `npm ci` and production
+  Docker image build both passed. The fix is local to `feat/geolite2-updates`.
 
 ## 2026-12-13 — GeoLite ZIPs present on another branch
 - `origin/feat/geoip-live-connections` contains City, ASN and Country ZIPs,
@@ -45,6 +58,9 @@ Format:
   check. Go's standard ZIP reader cannot decompress LZMA; a request to add a
   decoder dependency was denied. Extract these ZIPs locally with an
   LZMA-capable tool and upload the matching MMDB instead.
+- Follow-up: The user requested an extractor in Docker. Alpine `7zip` was
+  successfully tested against the Country ZIP in an isolated container and
+  added to the runtime Dockerfile. Startup extraction is not implemented.
 
 ## 2026-12-13 — App container missing Docker network attachment
 - Error: A user's Bitmagnet container restarted because it could not reach or

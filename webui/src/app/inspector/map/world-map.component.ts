@@ -38,8 +38,9 @@ interface MapArc {
 
 const WIDTH = 1000;
 const HEIGHT = 500;
-const MAX_PULSES = 400;
-const MAX_ARCS = 120;
+const MAX_PULSES = 120;
+const MAX_ARCS = 40;
+const MAX_NEW_PER_UPDATE = 10;
 const LIFETIME_MS = 30000;
 
 @Component({
@@ -67,6 +68,7 @@ export class WorldMapComponent implements OnInit, OnChanges, OnDestroy {
 
   private pulseSeq = 0;
   private arcSeq = 0;
+  private seen = new Set<number>();
   private pruneTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
@@ -125,17 +127,28 @@ export class WorldMapComponent implements OnInit, OnChanges, OnDestroy {
 
   private ingest() {
     // Process only the newest batch (the stream prepends newest first).
-    const recent = this.connections.slice(0, 50);
+    const recent = this.connections.slice(0, 200);
+    let added = 0;
 
     for (const conn of recent) {
+      if (this.seen.has(conn.id)) continue;
+      this.seen.add(conn.id);
+      if (this.seen.size > 5000) {
+        for (const oldest of this.seen) {
+          this.seen.delete(oldest);
+          break;
+        }
+      }
       const geo = conn.geo;
       if (
+        added >= MAX_NEW_PER_UPDATE ||
         !geo?.found ||
         geo.latitude === undefined ||
         geo.longitude === undefined
       ) {
         continue;
       }
+      added++;
 
       const [x, y] = project(geo.longitude, geo.latitude, WIDTH, HEIGHT);
 

@@ -62,6 +62,7 @@
           <option>Tracker peer</option>
         </select>
         <span class="count">{{ filtered.length | number }} events</span>
+        @if (feedError) { <span class="count">{{ feedError }}</span> }
       </div>
 
       <div class="table-head">
@@ -75,7 +76,7 @@
         <span>Torrent / Infohash</span>
       </div>
 
-      <cdk-virtual-scroll-viewport itemSize="34" class="table-body">
+      <cdk-virtual-scroll-viewport itemSize="34" class="table-body" (scroll)="onTrafficScroll()">
         <div
           class="row"
           *cdkVirtualFor="let c of filtered; trackBy: trackById"

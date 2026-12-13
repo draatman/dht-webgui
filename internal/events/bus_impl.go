@@ -22,6 +22,17 @@ func (b *bus) PublishConnection(c Connection) {
 	b.stats.record(c)
 	b.totalConnections.Add(1)
 
+	level := "info"
+	message := c.Event
+	if c.Error != "" {
+		level = "error"
+		message += ": " + c.Error
+	}
+	b.PublishLog(LogEntry{
+		Time: c.Time, Level: level, Logger: c.Source, Message: message,
+		Event: c.Event, IP: c.IP, InfoHash: c.InfoHash, Protocol: c.Protocol,
+	})
+
 	if c.InfoHash != "" {
 		if _, loaded := b.infohashSeen.LoadOrStore(c.InfoHash, struct{}{}); !loaded {
 			b.bumpBucket(b.hashBuckets, 1)
@@ -44,19 +55,14 @@ func (b *bus) PublishConnection(c Connection) {
 	}
 
 	b.connMu.RLock()
-	subs := make([]*subscriber[Connection], 0, len(b.connSubs))
 	for _, s := range b.connSubs {
-		subs = append(subs, s)
-	}
-	b.connMu.RUnlock()
-
-	for _, s := range subs {
 		select {
 		case s.ch <- c:
 		default:
 			// Slow consumer: drop rather than block the crawler.
 		}
 	}
+	b.connMu.RUnlock()
 }
 
 // PublishLog records a log entry and fans it out.
@@ -70,18 +76,13 @@ func (b *bus) PublishLog(e LogEntry) {
 	b.logRing.push(e)
 
 	b.logMu.RLock()
-	subs := make([]*subscriber[LogEntry], 0, len(b.logSubs))
 	for _, s := range b.logSubs {
-		subs = append(subs, s)
-	}
-	b.logMu.RUnlock()
-
-	for _, s := range subs {
 		select {
 		case s.ch <- e:
 		default:
 		}
 	}
+	b.logMu.RUnlock()
 }
 
 // SubscribeConnections registers a live connection subscriber.

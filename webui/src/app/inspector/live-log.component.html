@@ -31,21 +31,21 @@
     <button (click)="clear()">Clear</button>
     <button (click)="export()">Export NDJSON</button>
     <span class="count">{{ filtered.length | number }} lines</span>
+    <span class="count">Stream: {{ streamStatus }}</span>
+    @if (historyError) { <span class="count">{{ historyError }}</span> }
   </div>
 
-  <div class="stream">
-    @for (l of filtered; track trackById($index, l)) {
-      <div class="line {{ levelClass(l.level) }}">
+  <cdk-virtual-scroll-viewport itemSize="28" class="stream" (scroll)="onScroll()">
+      <div class="line {{ levelClass(l.level) }}" *cdkVirtualFor="let l of displayed; trackBy: trackById">
         <span class="t">{{ l.time | date: "HH:mm:ss.SSS" }}</span>
         <span class="lvl">{{ l.level | uppercase }}</span>
         <span class="logger">{{ l.logger }}</span>
-        <span class="msg">{{ l.message }}</span>
+        <span class="msg" [title]="l.message">{{ l.message }}</span>
         @if (l.event) { <span class="tag">{{ l.event }}</span> }
         @if (l.ip) { <span class="tag ip">{{ l.ip }}</span> }
       </div>
-    }
-    @if (filtered.length === 0) {
-      <p class="empty">No log lines yet. Crawler activity will appear here.</p>
-    }
-  </div>
+  </cdk-virtual-scroll-viewport>
+  @if (filtered.length === 0) {
+    <p class="empty">No matching activity yet.</p>
+  }
 </div>

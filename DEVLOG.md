@@ -12,6 +12,25 @@ Workflow rules:
 
 ## Current Status
 
+- **Live activity (local changes):** DHT and other connection events now
+  produce activity log entries. Both feeds batch updates every 500 ms, use
+  bounded virtual lists, and pause when scrolling into older entries; Resume
+  returns to the newest entries. Map animations are capped and avoid replaying
+  the same events. The activity log is not a capture of all application logs.
+- **Live activity verification:** the event bus race test, Angular lint and
+  production build, and a browser check with synthetic high-rate streams cover
+  the local changes. The mock server does not test real DHT or GraphQL.
+- **npm lockfile:** regenerated with the Node 20/npm 10 toolchain, adding the
+  missing nested Angular 17 peer. A clean `npm ci` and the production Docker
+  image build both passed. The fix is local to `feat/geolite2-updates`.
+- **Container ZIP tool:** added Alpine `7zip` to the runtime image definition.
+  An isolated container extracted the supplied LZMA Country ZIP and set mode
+  `0644`; no running service or persistent data was changed. Automatic
+  startup extraction is not implemented, and a local test file still needs
+  correction.
+- **Upload permissions:** validated GeoIP uploads are installed as `0644` in
+  the configured shared GeoIP directory, matching the updater's file access.
+  Direct LZMA ZIP extraction remains blocked; see `ERRORS.md`.
 - **Country and archives:** the existing GeoIP screen accepts City, ASN and
   Country MMDBs or matching stored/deflate GeoLite ZIPs; the updater requests all three.
   The remote ZIPs use LZMA and require local extraction before upload because
@@ -22,9 +41,8 @@ Workflow rules:
   loopback, preserves BitTorrent port mappings, excludes `.env` files from the
   Docker context, and documents SSH tunnelling and the reported missing-network
   container recovery. The network attachment's underlying cause is unknown.
-- **Incomplete:** `npm ci` is restored in the Dockerfile, but the npm 10 lockfile
-  repair is blocked and the Docker build fails; do not deploy this branch as
-  verified. See `ERRORS.md` for details and next steps.
+- **Incomplete:** automatic startup extraction and the local test syntax error
+  remain unresolved. The successful image build does not verify deployment.
 - **MaxMind updater:** optional Compose overlay runs MaxMind's official
   `geoipupdate` against the existing watched GeoIP directory. See the install
   guide for credentials, update monitoring, attribution, and license obligations.

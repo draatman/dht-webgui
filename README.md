@@ -40,7 +40,7 @@ If pasted commands include characters such as `^[[200~`, remove them before
 running the command.
 
 If the image build fails with `Missing: @angular/core@17.2.0 from lock file`,
-see the [known build blocker](docs/INSTALL.md#troubleshooting).
+see the [lockfile troubleshooting instructions](docs/INSTALL.md#troubleshooting).
 
 ## Verify a source checkout
 

@@ -56,6 +56,12 @@ func (l *loader) Upload(role string, r io.Reader) (string, error) {
 		return "", valErr
 	}
 
+	if chmodErr := os.Chmod(tmpName, 0o644); chmodErr != nil {
+		_ = os.Remove(tmpName)
+
+		return "", fmt.Errorf("geoip: set database permissions: %w", chmodErr)
+	}
+
 	if renameErr := os.Rename(tmpName, target); renameErr != nil {
 		_ = os.Remove(tmpName)
 

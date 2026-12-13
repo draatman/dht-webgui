@@ -18,6 +18,7 @@ import {
 
 /** Base URL for the REST/SSE API. Same origin as the web UI. */
 export const apiBase = `${window.location.origin}/api`;
+export type StreamStatus = "connecting" | "connected" | "reconnecting";
 
 @Injectable({ providedIn: "root" })
 export class InspectorApi {
@@ -29,41 +30,53 @@ export class InspectorApi {
   }
 
   /** Opens an SSE stream of live connections. */
-  connectionStream(): Observable<Connection> {
-    return this.sse<Connection>("/events/stream", "connection");
+  connectionStream(
+    onStatus?: (status: StreamStatus) => void,
+  ): Observable<Connection> {
+    return this.sse<Connection>("/events/stream", "connection", onStatus);
   }
 
   /** Opens an SSE stream of live log entries. */
-  logStream(): Observable<LogEntry> {
-    return this.sse<LogEntry>("/logs/stream", "log");
+  logStream(onStatus?: (status: StreamStatus) => void): Observable<LogEntry> {
+    return this.sse<LogEntry>("/logs/stream", "log", onStatus);
   }
 
-  private sse<T>(path: string, eventName: string): Observable<T> {
+  private sse<T>(
+    path: string,
+    eventName: string,
+    onStatus?: (status: StreamStatus) => void,
+  ): Observable<T> {
     return new Observable<T>((subscriber) => {
-      const source = new EventSource(this.url(path));
-
-      const handler = (ev: MessageEvent) => {
-        try {
-          const rawData: unknown = ev.data;
-          if (typeof rawData !== "string") return;
-          const data = JSON.parse(rawData) as T;
-          this.zone.run(() => subscriber.next(data));
-        } catch {
-          // Ignore malformed frames.
-        }
-      };
-
-      source.addEventListener(eventName, handler as EventListener);
-      source.onerror = () => {
-        if (source.readyState === EventSource.CLOSED) {
-          this.zone.run(() => subscriber.error(new Error("stream closed")));
-        }
-      };
-
-      return () => {
-        source.removeEventListener(eventName, handler as EventListener);
-        source.close();
-      };
+      return this.zone.runOutsideAngular(() => {
+        const source = new EventSource(this.url(path));
+        const handler = (ev: MessageEvent) => {
+          let data: T;
+          try {
+            const rawData: unknown = ev.data;
+            if (typeof rawData !== "string") {
+              throw new Error("Non-text SSE frame");
+            }
+            data = JSON.parse(rawData) as T;
+          } catch {
+            this.zone.run(() => onStatus?.("reconnecting"));
+            subscriber.error(new Error(`Invalid ${eventName} stream frame`));
+            return;
+          }
+          subscriber.next(data);
+        };
+        source.addEventListener(eventName, handler as EventListener);
+        source.onopen = () => this.zone.run(() => onStatus?.("connected"));
+        source.onerror = () => {
+          this.zone.run(() => onStatus?.("reconnecting"));
+          if (source.readyState === EventSource.CLOSED) {
+            subscriber.error(new Error("stream closed"));
+          }
+        };
+        return () => {
+          source.removeEventListener(eventName, handler as EventListener);
+          source.close();
+        };
+      });
     });
   }
 

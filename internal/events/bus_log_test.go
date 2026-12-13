@@ -1,0 +1,61 @@
+package events
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+)
+
+func TestConnectionsProduceLiveLogs(t *testing.T) {
+	b := NewBus()
+	defer b.Stop()
+	ch, unsubscribe := b.SubscribeLogs("test")
+	defer unsubscribe()
+
+	b.PublishConnection(Connection{
+		Time: 123, Source: SourceDHT, Event: EventDHTGetPeers,
+		IP: "192.0.2.1", InfoHash: "abc", Protocol: "udp",
+	})
+	entry := <-ch
+	if entry.ID == 0 || entry.Time != 123 || entry.Level != "info" ||
+		entry.Event != EventDHTGetPeers || entry.IP != "192.0.2.1" ||
+		entry.InfoHash != "abc" || entry.Protocol != "udp" {
+		t.Fatalf("unexpected live log: %+v", entry)
+	}
+
+	logs := b.Logs(10)
+	if len(logs) != 1 || logs[0].ID != entry.ID {
+		t.Fatalf("missing log history: %+v", logs)
+	}
+
+	b.PublishConnection(Connection{Event: EventMetadataFailure, Error: "timeout"})
+	entry = <-ch
+	if entry.Level != "error" || !strings.Contains(entry.Message, "timeout") {
+		t.Fatalf("unexpected error log: %+v", entry)
+	}
+}
+
+func TestPublishWhileUnsubscribing(t *testing.T) {
+	b := NewBus()
+	defer b.Stop()
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 1000; i++ {
+			b.PublishConnection(Connection{Event: EventDHTGetPeers})
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 1000; i++ {
+			id := fmt.Sprint(i)
+			_, unsubConnections := b.SubscribeConnections(id)
+			_, unsubLogs := b.SubscribeLogs(id)
+			unsubConnections()
+			unsubLogs()
+		}
+	}()
+	wg.Wait()
+}

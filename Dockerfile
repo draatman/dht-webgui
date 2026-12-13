@@ -32,6 +32,7 @@ RUN go build -ldflags "-s -w -X github.com/bitmagnet-io/bitmagnet/internal/versi
 FROM alpine:3.21
 
 RUN apk --update add \
+    7zip \
     curl \
     iproute2-ss \
     tzdata \
