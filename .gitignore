@@ -1,0 +1,8 @@
+/bitmagnet-extended
+/server.log
+/data/
+/geoip/*.mmdb
+*.log
+*.test
+*.out
+.DS_Store

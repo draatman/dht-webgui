@@ -1,18 +1,21 @@
 package geoip
 
 import (
+	"errors"
+	"fmt"
 	"net"
 
 	"github.com/oschwald/geoip2-golang"
 )
 
 type Lookup struct {
-	cityDB  *geoip2.Reader
-	asnDB   *geoip2.Reader
+	cityDB *geoip2.Reader
+	asnDB  *geoip2.Reader
 }
 
 type Info struct {
 	Country string  `json:"country,omitempty"`
+	ASN     string  `json:"asn,omitempty"`
 	ISP     string  `json:"isp,omitempty"`
 	Lat     float64 `json:"lat,omitempty"`
 	Lon     float64 `json:"lon,omitempty"`
@@ -20,22 +23,24 @@ type Info struct {
 
 func New(cityDBPath, asnDBPath string) (*Lookup, error) {
 	l := &Lookup{}
-
-	var err error
+	var errs []error
 	if cityDBPath != "" {
-		l.cityDB, err = geoip2.Open(cityDBPath)
+		reader, err := geoip2.Open(cityDBPath)
 		if err != nil {
-			return nil, err
+			errs = append(errs, fmt.Errorf("city database: %w", err))
+		} else {
+			l.cityDB = reader
 		}
 	}
 	if asnDBPath != "" {
-		l.asnDB, err = geoip2.Open(asnDBPath)
+		reader, err := geoip2.Open(asnDBPath)
 		if err != nil {
-			return nil, err
+			errs = append(errs, fmt.Errorf("ASN database: %w", err))
+		} else {
+			l.asnDB = reader
 		}
 	}
-
-	return l, nil
+	return l, errors.Join(errs...)
 }
 
 func (l *Lookup) Close() error {
@@ -49,11 +54,13 @@ func (l *Lookup) Close() error {
 }
 
 func (l *Lookup) Lookup(ipStr string) *Info {
-	ip := net.ParseIP(ipStr)
-	if ip == nil {
+	if l == nil {
 		return nil
 	}
-
+	ip := net.ParseIP(ipStr)
+	if ip == nil || ip.IsPrivate() || ip.IsLoopback() || ip.IsUnspecified() {
+		return nil
+	}
 	info := &Info{}
 
 	if l.cityDB != nil {
@@ -68,9 +75,11 @@ func (l *Lookup) Lookup(ipStr string) *Info {
 	}
 
 	if l.asnDB != nil {
-		asn, err := l.asnDB.ASN(ip)
-		if err == nil {
+		if asn, err := l.asnDB.ASN(ip); err == nil {
 			info.ISP = asn.AutonomousSystemOrganization
+			if asn.AutonomousSystemNumber > 0 {
+				info.ASN = fmt.Sprintf("AS%d", asn.AutonomousSystemNumber)
+			}
 		}
 	}
 

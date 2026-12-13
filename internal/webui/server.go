@@ -2,14 +2,14 @@ package webui
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/draatman/bitmagnet-extended/internal/api"
-	"github.com/draatman/bitmagnet-extended/internal/database"
-	"github.com/draatman/bitmagnet-extended/internal/geoip"
-	"github.com/draatman/bitmagnet-extended/internal/storage"
+	"github.com/draatman/bitmagnet-extended/internal/events"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -17,97 +17,90 @@ import (
 type Config struct {
 	ListenAddr string
 	ListenPort int
-	DB         *database.DB
-	Store      *storage.Storage
-	Geo        *geoip.Lookup
 	Logger     *zap.SugaredLogger
 	API        *api.Server
+	Events     *events.Broker
 }
 
 type Server struct {
-	cfg      Config
-	router   *gin.Engine
-	httpSrv  *http.Server
+	cfg     Config
+	router  *gin.Engine
+	httpSrv *http.Server
 }
 
 func New(cfg Config) *Server {
-	gin.SetMode(gin.ReleaseMode)
+	if cfg.Logger == nil {
+		cfg.Logger = zap.NewNop().Sugar()
+	}
 	router := gin.New()
-	router.Use(gin.Logger())
-	router.Use(gin.Recovery())
-
-	router.GET("/", func(c *gin.Context) {
-		c.Header("Content-Type", "text/html; charset=utf-8")
-		c.String(http.StatusOK, indexHTML)
-	})
-
-	router.GET("/live-stats", func(c *gin.Context) {
-		stats, err := cfg.DB.GetStats()
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusOK, stats)
-	})
-
-	router.GET("/live-log", func(c *gin.Context) {
-		c.Header("Content-Type", "text/event-stream")
-		c.Header("Cache-Control", "no-cache")
-		c.Header("Connection", "keep-alive")
-		c.Header("Access-Control-Allow-Origin", "*")
-
-		c.SSEvent("message", gin.H{
-			"type":       "connected",
-			"message":    "Live log stream connected",
-			"timestamp":  time.Now().Format("15:04:05"),
-		})
-
-		select {
-		case <-c.Request.Context().Done():
-			return
-		case <-time.After(30 * time.Second):
-			c.SSEvent("message", gin.H{
-				"type":       "heartbeat",
-				"timestamp":  time.Now().Format("15:04:05"),
-			})
-		}
-	})
-
-	router.Group("/api").Any("/*path", func(c *gin.Context) {
+	router.Use(gin.Logger(), gin.Recovery())
+	router.GET("/", func(c *gin.Context) { c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(indexHTML)) })
+	router.GET("/live-stats", func(c *gin.Context) { c.Request.URL.Path = "/stats"; cfg.API.Router().ServeHTTP(c.Writer, c.Request) })
+	router.GET("/live-log", func(c *gin.Context) { streamEvents(c, cfg.Events) })
+	router.Any("/api/*path", func(c *gin.Context) {
 		c.Request.URL.Path = c.Param("path")
 		cfg.API.Router().ServeHTTP(c.Writer, c.Request)
 	})
+	return &Server{cfg: cfg, router: router}
+}
 
-	s := &Server{cfg: cfg, router: router}
-	return s
+func streamEvents(c *gin.Context, broker *events.Broker) {
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("X-Accel-Buffering", "no")
+	c.Status(http.StatusOK)
+	c.Writer.Flush()
+	if broker == nil {
+		return
+	}
+	ch, cancel := broker.Subscribe()
+	defer cancel()
+	c.SSEvent("message", events.Event{Type: "connected", Message: "Live crawler stream connected", Timestamp: time.Now().UTC()})
+	c.Writer.Flush()
+	heartbeat := time.NewTicker(15 * time.Second)
+	defer heartbeat.Stop()
+	for {
+		select {
+		case <-c.Request.Context().Done():
+			return
+		case event, ok := <-ch:
+			if !ok {
+				return
+			}
+			c.SSEvent("message", event)
+			c.Writer.Flush()
+		case now := <-heartbeat.C:
+			c.SSEvent("message", events.Event{Type: "heartbeat", Message: "connected", Timestamp: now.UTC()})
+			c.Writer.Flush()
+		}
+	}
 }
 
 func (s *Server) Start(ctx context.Context) error {
-	addr := s.cfg.ListenAddr
-	port := s.cfg.ListenPort
-
-	s.httpSrv = &http.Server{
-		Addr:    addr + ":" + strconv.Itoa(port),
-		Handler: s.router,
+	address := fmt.Sprintf("%s:%d", s.cfg.ListenAddr, s.cfg.ListenPort)
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return err
 	}
-
-	s.cfg.Logger.Infof("Web UI server starting on %s:%d", addr, port)
-
-	go func() {
-		if err := s.httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			s.cfg.Logger.Fatalf("Web UI server error: %v", err)
+	s.httpSrv = &http.Server{Handler: s.router, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+	s.cfg.Logger.Infof("Web UI listening on http://%s", address)
+	errCh := make(chan error, 1)
+	go func() { errCh <- s.httpSrv.Serve(listener) }()
+	select {
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
 		}
-	}()
-
-	<-ctx.Done()
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	return s.httpSrv.Shutdown(shutdownCtx)
+		return err
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return s.httpSrv.Shutdown(shutdownCtx)
+	}
 }
 
 func (s *Server) Stop(ctx context.Context) {
 	if s.httpSrv != nil {
-		s.httpSrv.Shutdown(ctx)
+		_ = s.httpSrv.Shutdown(ctx)
 	}
 }

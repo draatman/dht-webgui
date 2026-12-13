@@ -13,6 +13,9 @@ dht:
   listen_port: 6881
   enable_ipv6: true
   rate_limit: 100
+  max_peer_conns: 100
+  metadata_workers: 4
+  metadata_timeout_seconds: 45
 
 storage:
   path: data/torrents
@@ -22,8 +25,13 @@ geoip:
   city_db: geoip/GeoLite2-City.mmdb
   asn: geoip/GeoLite2-ASN.mmdb
 
-api:
-  base_url: "http://127.0.0.1:8080/api"
+tracker:
+  enabled: true
+  urls:
+    - "https://tracker.opentrackr.org:1337/announce"
+    - "https://tracker.torrent.eu.org:451/announce"
+  interval_minutes: 30
+  timeout_seconds: 10
 
 webui:
   listen_addr: "127.0.0.1"
