@@ -1,3 +1,16 @@
+# Multi-stage build for the bitmagnet inspector (Go backend + Angular Web UI).
+# Stage 1: build the Angular web UI, which is embedded into the Go binary.
+FROM node:20-alpine AS webui
+
+WORKDIR /webui
+
+COPY webui/package.json webui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY webui/ ./
+RUN npm run build
+
+# Stage 2: build the Go binary (embeds the web UI dist/).
 FROM golang:1.23.6-alpine3.20 AS build
 
 RUN apk --update add \
@@ -5,21 +18,35 @@ RUN apk --update add \
     musl-dev \
     git
 
-RUN mkdir /build
-
 COPY . /build
+COPY --from=webui /webui/dist /build/webui/dist
 
 WORKDIR /build
 
-RUN go build -ldflags "-s -w -X github.com/bitmagnet-io/bitmagnet/internal/version.GitTag=$(git describe --tags --always --dirty)"
+RUN go build -ldflags "-s -w -X github.com/bitmagnet-io/bitmagnet/internal/version.GitTag=$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
 
-FROM alpine:3.20
+# Stage 3: minimal runtime image.
+FROM alpine:3.21
 
 RUN apk --update add \
     curl \
     iproute2-ss \
+    tzdata \
+    ca-certificates \
     && rm -rf /var/cache/apk/*
 
 COPY --from=build /build/bitmagnet /usr/bin/bitmagnet
 
+# GeoIP databases and persistent state are mounted here.
+VOLUME ["/data"]
+
+ENV GEOIP_DIRECTORY=/data/geoip
+
+EXPOSE 3333 3334/tcp 3334/udp 6881/tcp 6881/udp
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:3333/api/stats || exit 1
+
 ENTRYPOINT ["bitmagnet"]
+CMD ["worker", "run", "--all"]
+
