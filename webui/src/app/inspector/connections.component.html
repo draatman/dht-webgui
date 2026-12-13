@@ -64,6 +64,7 @@
           <option>Tracker peer</option>
         </select>
         <span class="count">{{ filtered.length | number }} events</span>
+        <button class="primary" (click)="toggleFollowTraffic()" [class.on]="followTraffic">{{ followTraffic ? "⏯ Auto-scroll" : "⏯ Manual" }}</button>
       </div>
 
       <div class="table-head">
@@ -77,7 +78,7 @@
         <span>Torrent / Infohash</span>
       </div>
 
-      <cdk-virtual-scroll-viewport itemSize="34" class="table-body">
+      <cdk-virtual-scroll-viewport itemSize="34" class="table-body" (scrolled)="onTrafficScroll($event)">
         <div
           class="row"
           *cdkVirtualFor="let c of filtered; trackBy: trackById"

@@ -29,6 +29,7 @@ export class LiveLogComponent implements OnInit, OnDestroy {
   filtered: LogEntry[] = [];
   paused = false;
   streamConnected = true;
+  followLogs = true; // auto-scroll to bottom when new entries arrive
 
   level = "";
   protocol = "";
@@ -46,6 +47,8 @@ export class LiveLogComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.logs = res.logs ?? [];
         this.applyFilters();
+        // Initial load: scroll to bottom.
+        setTimeout(() => this.scrollToBottom(), 0);
       },
       error: () => {
         this.logs = [];
@@ -93,6 +96,33 @@ export class LiveLogComponent implements OnInit, OnDestroy {
     }
     if (this.logs.length > MAX_LOGS) this.logs.length = MAX_LOGS;
     this.applyFilters();
+
+    // Auto-scroll to bottom only when follow is on.
+    if (this.followLogs) {
+      setTimeout(() => this.scrollToBottom(), 0);
+    }
+  }
+
+  /** Scroll the log stream to the bottom. */
+  private scrollToBottom() {
+    const el = document.querySelector(".live-log .stream");
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  onLogScroll(ev: Event) {
+    const el = ev.target as HTMLElement;
+    const atBottom = el.scrollHeight - el.scrollTop <= el.clientHeight + 2;
+    // Re-enable auto-follow when the user scrolls back to the bottom.
+    this.followLogs = atBottom;
+  }
+
+  toggleFollowLogs() {
+    this.followLogs = !this.followLogs;
+    if (this.followLogs) {
+      this.scrollToBottom();
+    }
   }
 
   private loadMetrics() {

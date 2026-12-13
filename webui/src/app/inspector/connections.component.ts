@@ -52,6 +52,7 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
 
   metrics?: CrawlMetrics;
   streamConnected = true;
+  followTraffic = true; // auto-scroll to bottom when new entries arrive
 
   private es?: EventSource;
   private metricsTimer?: ReturnType<typeof setInterval>;
@@ -113,6 +114,32 @@ export class ConnectionsComponent implements OnInit, OnDestroy {
       this.connections.length = MAX_ROWS;
     }
     this.applyFilters();
+
+    // Auto-scroll to bottom only when follow is on.
+    if (this.followTraffic) {
+      setTimeout(() => this.scrollToBottom(), 0);
+    }
+  }
+
+  /** Scroll the traffic list to the bottom. */
+  private scrollToBottom() {
+    const el = document.querySelector(".connections .table-body");
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  onTrafficScroll(ev: Event) {
+    const el = ev.target as HTMLElement;
+    const atBottom = el.scrollHeight - el.scrollTop <= el.clientHeight + 2;
+    this.followTraffic = atBottom;
+  }
+
+  toggleFollowTraffic() {
+    this.followTraffic = !this.followTraffic;
+    if (this.followTraffic) {
+      this.scrollToBottom();
+    }
   }
 
   private loadMetrics() {

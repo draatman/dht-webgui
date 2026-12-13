@@ -15,6 +15,7 @@
     <span class="stream-status" [class.on]="streamConnected">● Stream live</span>
     <span class="stream-status" [class.off]="!streamConnected">● Stream reconnecting…</span>
     <button class="primary" (click)="togglePause()">{{ paused ? "▶ Resume" : "⏸ Pause" }}</button>
+    <button class="primary" (click)="toggleFollowLogs()" [class.on]="followLogs">{{ followLogs ? "⏯ Auto-scroll" : "⏯ Manual" }}</button>
     <select [(ngModel)]="level" (ngModelChange)="applyFilters()">
       <option value="">All levels</option>
       <option>debug</option>
@@ -35,7 +36,7 @@
     <span class="count">{{ filtered.length | number }} lines</span>
   </div>
 
-  <div class="stream">
+  <div class="stream" (scroll)="onLogScroll($event)">
     @for (l of filtered; track trackById($index, l)) {
       <div class="line {{ levelClass(l.level) }}">
         <span class="t">{{ l.time | date: "HH:mm:ss.SSS" }}</span>
