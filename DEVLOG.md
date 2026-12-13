@@ -12,6 +12,11 @@ Workflow rules:
 
 ## Current Status
 
+- **Session 2026-12-13 (deployment fixes):** Fixed Docker build (`npm ci` restored),
+  secured web UI binding (`127.0.0.1:3333`), added Country GeoIP DB support in UI +
+  backend, created GeoLite extraction script, added `.env.example` for credentials,
+  documented SSH-tunnel access and container network recovery, added MaxMind attribution,
+  added 3 new Go tests for Country DB (all pass), updated docs.
 - **PC install guide:** `docs/INSTALL.md` now has Windows, macOS and Linux
   Docker setup, startup, verification, persistence and troubleshooting steps,
   including the npm peer-dependency failure in older Dockerfile checkouts.

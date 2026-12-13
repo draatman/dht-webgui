@@ -47,6 +47,35 @@ to keep the project; the clone creates a `dht-webgui` folder inside it.
 ```text
 git clone --branch feat/geoip-live-connections https://github.com/draatman/dht-webgui.git
 cd dht-webgui
+```
+
+#### Configure credentials (recommended)
+
+Copy the example environment file and set a strong PostgreSQL password:
+
+```text
+cp .env.example .env
+# Edit .env and change POSTGRES_PASSWORD to a strong password
+```
+
+The `.env` file is git-ignored and never committed. If you skip this step, the
+default password `postgres` is used (suitable for local testing only).
+
+#### Extract GeoIP databases
+
+The repository includes GeoLite2 ZIP files. Extract them:
+
+```text
+./scripts/extract-geolite.sh
+```
+
+This extracts `GeoLite2-City.mmdb`, `GeoLite2-ASN.mmdb`, and
+`GeoLite2-Country.mmdb` into `data/geoip/`. Databases are hot-reloaded
+automatically — no restart needed.
+
+#### Start the app
+
+```text
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
@@ -54,10 +83,10 @@ The first build downloads dependencies and may take a while. The database is
 created automatically and migrations run on startup. If the branch cannot be
 found, check that it has been published to GitHub.
 
-**For local testing only:** the included Compose file uses a known PostgreSQL
-password and publishes the app ports on all network interfaces. Do not expose it
-to the internet or an untrusted network; use a firewall and configure appropriate
-credentials before any wider deployment.
+**Security note:** the web UI port (3333) is bound to `127.0.0.1` by default,
+making it accessible only via localhost or SSH tunnel. BitTorrent ports (3334,
+6881) remain on all interfaces for DHT/peer reachability. Do not expose the web
+UI to the internet or an untrusted network without additional security measures.
 
 ### 3. Open and check the app
 
@@ -98,19 +127,11 @@ your data; do not delete the PostgreSQL directory to troubleshoot a startup.
 
 - **Docker cannot connect:** start Docker Desktop or the Docker service and rerun
   `docker info`. On Linux, also check your user's Docker permissions.
-- **Build fails with `Missing: @angular/core@17.2.0 from lock file`:** an older
-  checkout uses `npm ci` in the Dockerfile and fails with Node 20's npm. In that
-  checkout, open `Dockerfile` in a text editor and replace
-  `RUN npm ci --no-audit --no-fund` with:
-
-  ```dockerfile
-  RUN PUPPETEER_SKIP_DOWNLOAD=true npm install --legacy-peer-deps --no-audit --no-fund
-  ```
-
-  Save the file, then rerun `docker compose -f docker-compose.prod.yml up -d --build`
-  (use `sudo` if needed). The current Dockerfile already uses the compatible
-  install command; the Puppeteer setting is needed for older checkouts that
-  still include that dependency.
+- **Build fails with `Missing: @angular/core@17.2.0 from lock file`:** this
+  indicates the `package-lock.json` is out of sync with `package.json`. Run
+  `cd webui && npm install --no-audit --no-fund && cd ..` to regenerate the
+  lockfile, then rebuild. The current Dockerfile uses `npm ci` for reproducible
+  installs; older checkouts may need the lockfile regenerated first.
 - **Port already in use:** another program may be using 3333, 3334 or 6881.
   Stop that program or change the corresponding **host** port in
   `docker-compose.prod.yml`. For example, `3335:3333` makes the UI available at
@@ -227,17 +248,28 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 | File | Provides |
 |---|---|
 | `GeoLite2-City.mmdb` / `dbip-city-lite.mmdb` | country, city, lat/lon, timezone |
+| `GeoLite2-Country.mmdb` / `dbip-country-lite.mmdb` | country only (fallback when City is unavailable) |
 | `GeoLite2-ASN.mmdb` / `dbip-asn-lite.mmdb` | ASN number + ISP / organisation |
 
 - **Hot-reload:** dropping a file into the directory reloads it within a few seconds —
   no restart.
-- **Web upload:** the **Trackers & GeoIP** tab has an uploader for each role.
-- **Never committed / never in the image:** `.mmdb` files are git-ignored and mounted
-  via the `./data/geoip` volume.
+- **Web upload:** the **Trackers & GeoIP** tab has an uploader for each role (City,
+  Country, ASN).
+- **Bundled databases:** the repository includes GeoLite2 ZIP files. Run
+  `./scripts/extract-geolite.sh` to extract them into `data/geoip/`.
+- **Never committed as .mmdb:** extracted databases are git-ignored and mounted
+  via the `./data/geoip` volume. The ZIP archives are included for convenience.
+- **Updates:** MaxMind publishes GeoLite2 updates weekly. Download fresh ZIPs from
+  [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) (free
+  account required), replace the ZIP files in the project root, and re-run the
+  extraction script. Or use the web UI uploader for individual databases.
 
-Obtain compatible databases from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/)
-or [DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their
-licensing and download instructions.
+### Attribution & License
+
+This product includes GeoLite2 data created by MaxMind, available from
+[https://www.maxmind.com](https://www.maxmind.com). GeoLite2 data is licensed
+under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)
+(CC BY-SA 4.0). Redistribution is permitted with proper attribution.
 
 ---
 
@@ -313,11 +345,48 @@ disable Chrome's sandbox by default.
 
 ```bash
 git pull --ff-only
+./scripts/extract-geolite.sh   # update GeoIP databases if ZIPs changed
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Database migrations run automatically on start (goose). Your Postgres volume and GeoIP
 files are preserved.
+
+---
+
+## SSH-tunnel access (remote servers)
+
+The web UI is bound to `127.0.0.1:3333` by default, so it is not directly
+accessible from other machines. Use an SSH tunnel to access it securely:
+
+```bash
+# On your local machine:
+ssh -L 3333:127.0.0.1:3333 user@your-server
+```
+
+Then open [http://localhost:3333/webui/](http://localhost:3333/webui/) in your
+local browser. The BitTorrent ports (3334, 6881) remain accessible from all
+interfaces for DHT/peer reachability.
+
+If you need LAN access to the web UI (not recommended for untrusted networks),
+change the port binding in `docker-compose.prod.yml`:
+
+```yaml
+ports:
+  - "3333:3333"       # instead of "127.0.0.1:3333:3333"
+```
+
+### Troubleshooting container network issues
+
+If the Bitmagnet container repeatedly restarts with PostgreSQL connection errors
+despite PostgreSQL being healthy, try recreating only the Bitmagnet container:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --force-recreate bitmagnet
+```
+
+This restores the Docker network attachment without affecting PostgreSQL data.
+See [ERRORS.md](../ERRORS.md) for details.
 
 ---
 

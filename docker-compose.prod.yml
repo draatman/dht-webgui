@@ -1,10 +1,15 @@
 # Minimal production deployment for the bitmagnet inspector.
 #
 #   mkdir -p data/geoip data/postgres
-#   # drop GeoLite2-City.mmdb / GeoLite2-ASN.mmdb into ./data/geoip/
+#   # Extract GeoLite2 databases (see docs/INSTALL.md):
+#   #   ./scripts/extract-geolite.sh
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
-# Web UI + API:  http://localhost:3333/webui
+# SSH-tunnel access (recommended):
+#   ssh -L 3333:127.0.0.1:3333 user@host
+#   then open http://localhost:3333/webui locally
+#
+# Web UI + API:  http://127.0.0.1:3333/webui
 
 services:
   bitmagnet:
@@ -18,16 +23,23 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "3333:3333"       # Web UI + REST/SSE API
-      - "3334:3334/tcp"   # BitTorrent TCP
-      - "3334:3334/udp"   # BitTorrent UDP / DHT
-      - "6881:6881/tcp"   # DHT TCP (BEP 5)
-      - "6881:6881/udp"   # DHT UDP (BEP 5)
+      # Web UI bound to loopback only for SSH-tunnel access.
+      # Change to "3333:3333" if you need LAN access (not recommended).
+      - "127.0.0.1:3333:3333"
+      # BitTorrent ports remain on all interfaces for DHT/peer reachability.
+      - "3334:3334/tcp"
+      - "3334:3334/udp"
+      - "6881:6881/tcp"
+      - "6881:6881/udp"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=bitmagnet
+      # Override via .env or secrets; default is for local dev only.
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-bitmagnet}
       # Offline GeoIP databases (hot-reloaded when files change):
       - GEOIP_DIRECTORY=/data/geoip
       - LOG_LEVEL=info
@@ -43,9 +55,12 @@ services:
     image: postgres:16-alpine
     container_name: bitmagnet-postgres
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=bitmagnet
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-bitmagnet}
       - PGUSER=postgres
     volumes:
       - ./data/postgres:/var/lib/postgresql/data

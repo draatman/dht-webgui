@@ -60,6 +60,7 @@ func (l *loader) Reload() error {
 	l.status.UpdatedAt = nowMillis()
 	l.status.CityReady = newCity != nil
 	l.status.ASNReady = newASN != nil
+	l.status.CountryReady = newCountry != nil
 	if firstErr != nil {
 		l.status.LastError = firstErr.Error()
 	} else {

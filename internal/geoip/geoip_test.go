@@ -220,6 +220,142 @@ func TestLoaderUploadHotReload(t *testing.T) {
 	}
 }
 
+// writeCountryDB writes a minimal but valid GeoLite2-Country-shaped MMDB.
+func writeCountryDB(t *testing.T, path string) {
+	t.Helper()
+
+	w, err := mmdbwriter.New(mmdbwriter.Options{
+		DatabaseType:            "GeoLite2-Country",
+		RecordSize:              24,
+		IncludeReservedNetworks: true,
+	})
+	if err != nil {
+		t.Fatalf("new writer: %v", err)
+	}
+
+	rec := map[string]any{
+		"country": map[string]any{
+			"iso_code": "DE",
+			"names":    map[string]string{"en": "Germany"},
+		},
+	}
+
+	network := netip.MustParsePrefix("85.0.0.0/8")
+	_, ipnet, _ := net.ParseCIDR(network.String())
+	if err := w.Insert(ipnet, toMMDBMap(rec)); err != nil {
+		t.Fatalf("insert country: %v", err)
+	}
+
+	writeTree(t, w, path)
+}
+
+func TestLoaderCountryDB(t *testing.T) {
+	dir := t.TempDir()
+
+	// Only a Country DB, no City DB — the loader uses Country as a City
+	// fallback (cityFileNames includes GeoLite2-Country.mmdb), so both
+	// cityReady and countryReady will be true. The lookup returns country
+	// data but no city/region/coordinates.
+	writeCountryDB(t, filepath.Join(dir, "GeoLite2-Country.mmdb"))
+
+	l, err := New(Config{Directory: dir, CacheCapacity: 100, Watch: false})
+	if err != nil {
+		t.Fatalf("new loader: %v", err)
+	}
+
+	st := l.Status()
+	if !st.CountryReady {
+		t.Error("country should be ready with a Country DB")
+	}
+	// City role falls back to Country DB file, so cityReady is also true.
+	if !st.CityReady {
+		t.Error("city should fall back to Country DB when no City DB exists")
+	}
+
+	loc := l.Lookup(netip.MustParseAddr("85.100.1.1"))
+	if !loc.Found {
+		t.Fatalf("expected found location from Country DB, got %+v", loc)
+	}
+	if loc.CountryCode != "DE" {
+		t.Errorf("country code: got %q want DE", loc.CountryCode)
+	}
+	if loc.CountryName != "Germany" {
+		t.Errorf("country name: got %q want Germany", loc.CountryName)
+	}
+	// Country DB does not provide city data.
+	if loc.City != "" {
+		t.Errorf("city should be empty from Country-only DB, got %q", loc.City)
+	}
+}
+
+func TestLoaderCityFallsBackToCountry(t *testing.T) {
+	dir := t.TempDir()
+
+	// Both City and Country DBs present; City takes priority for country info.
+	writeCityDB(t, filepath.Join(dir, "GeoLite2-City.mmdb"))
+	writeCountryDB(t, filepath.Join(dir, "GeoLite2-Country.mmdb"))
+
+	l, err := New(Config{Directory: dir, CacheCapacity: 100, Watch: false})
+	if err != nil {
+		t.Fatalf("new loader: %v", err)
+	}
+
+	st := l.Status()
+	if !st.CityReady || !st.CountryReady {
+		t.Errorf("both should be ready: %+v", st)
+	}
+
+	// IP covered by City DB should use City data.
+	loc := l.Lookup(netip.MustParseAddr("145.50.1.1"))
+	if loc.CountryCode != "NL" {
+		t.Errorf("expected NL from City DB, got %q", loc.CountryCode)
+	}
+
+	// IP only covered by Country DB (85.x) should fall back.
+	loc2 := l.Lookup(netip.MustParseAddr("85.50.1.1"))
+	if loc2.CountryCode != "DE" {
+		t.Errorf("expected DE from Country DB fallback, got %q", loc2.CountryCode)
+	}
+}
+
+func TestLoaderCountryUpload(t *testing.T) {
+	dir := t.TempDir()
+
+	l, err := New(Config{Directory: dir, Watch: false})
+	if err != nil {
+		t.Fatalf("new loader: %v", err)
+	}
+
+	srcDir := t.TempDir()
+	src := filepath.Join(srcDir, "country.mmdb")
+	writeCountryDB(t, src)
+
+	f, err := os.Open(src)
+	if err != nil {
+		t.Fatalf("open src: %v", err)
+	}
+	defer f.Close()
+
+	path, err := l.Upload("country", f)
+	if err != nil {
+		t.Fatalf("upload country: %v", err)
+	}
+
+	if filepath.Base(path) != "GeoLite2-Country.mmdb" {
+		t.Errorf("unexpected upload path %q", path)
+	}
+
+	st := l.Status()
+	if !st.CountryReady {
+		t.Error("country should be ready after upload")
+	}
+
+	loc := l.Lookup(netip.MustParseAddr("85.200.1.1"))
+	if loc.CountryCode != "DE" {
+		t.Errorf("after country upload: got %+v", loc)
+	}
+}
+
 func toMMDBMap(in map[string]any) mmdbtype.Map {
 	out := make(mmdbtype.Map, len(in))
 	for k, v := range in {

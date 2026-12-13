@@ -234,7 +234,7 @@ $cols: 1fr 70px 90px 70px 80px 40px;
   }
   .dropgrid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 10px;
     .drop {
       border: 1px dashed #17303c;
@@ -285,9 +285,33 @@ $cols: 1fr 70px 90px 70px 80px 40px;
     .mono {
       color: #9fd8e8;
     }
+    &.attribution {
+      margin-top: 8px;
+      font-size: 10px;
+      color: #506570;
+      a {
+        color: #7a9aaa;
+        text-decoration: none;
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
   }
   .hint {
     color: #8fa3ad;
+  }
+  .hint-text {
+    margin-top: 6px;
+    font-size: 10px;
+    color: #6c8492;
+    a {
+      color: #7a9aaa;
+      text-decoration: none;
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 }
 

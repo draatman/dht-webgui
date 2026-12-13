@@ -134,3 +134,29 @@ Format:
   this Go+Angular+Postgres work in `bitmagnet-inspector` and was left untouched.
   Port 3333 belongs to this project; nothing was wiped.
 
+## 2026-12-13 — Bitmagnet container lost Docker network attachment
+- Error: Bitmagnet repeatedly restarted with PostgreSQL connection failures
+  (`dial tcp: lookup postgres: server misbehaving` or similar DNS/connect errors),
+  even though the PostgreSQL container was healthy and running.
+- Root cause: Unknown. The Bitmagnet container had no Docker network attachment
+  despite being defined in the same Compose file. This may be related to Docker
+  network state corruption, container recreation ordering, or a transient Docker
+  Engine issue. The underlying cause has not been definitively identified.
+- Fix: Recreating only the Bitmagnet container (`docker compose -f docker-compose.prod.yml
+  up -d --force-recreate bitmagnet`) restored its network attachment and both
+  services became healthy. No changes to the Compose file or PostgreSQL container
+  were needed. If this recurs, try recreating the affected container first before
+  investigating deeper Docker networking issues.
+
+## 2026-12-13 — npm ci lockfile sync restored
+- Error: Docker build failed because `npm ci` reported `@angular/core@17.2.0`
+  missing from the lockfile. A temporary workaround changed the Dockerfile to
+  `npm install --legacy-peer-deps`.
+- Root cause: The lockfile was out of sync with package.json after dependency
+  changes (Puppeteer removal, Angular version updates). The `--legacy-peer-deps`
+  workaround bypassed strict checking but made builds non-reproducible.
+- Fix: Regenerated `package-lock.json` with `npm install` (done in commit
+  `53eda8d`), then restored `npm ci --no-audit --no-fund` in the Dockerfile for
+  reproducible installs. Verified that `npm ci` succeeds cleanly with the current
+  lockfile.
+

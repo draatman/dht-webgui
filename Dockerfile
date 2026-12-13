@@ -5,7 +5,7 @@ FROM node:20-alpine AS webui
 WORKDIR /webui
 
 COPY webui/package.json webui/package-lock.json ./
-RUN npm install --legacy-peer-deps --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 
 COPY webui/ ./
 RUN npm run build

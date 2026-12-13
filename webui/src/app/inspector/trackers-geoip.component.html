@@ -72,6 +72,7 @@
         <p class="dir">Directory: <span class="mono">{{ geoip.directory }}</span></p>
         <div class="status-chips">
           <span class="chip" [class.on]="geoip.cityReady">City {{ geoip.cityReady ? "ready" : "missing" }}</span>
+          <span class="chip" [class.on]="geoip.countryReady">Country {{ geoip.countryReady ? "ready" : "missing" }}</span>
           <span class="chip" [class.on]="geoip.asnReady">ASN {{ geoip.asnReady ? "ready" : "missing" }}</span>
           <span class="chip">Cache {{ geoip.cacheSize | number }} ({{ geoip.cacheHits | number }} hits)</span>
           @if (geoip.lastError) {
@@ -81,7 +82,7 @@
 
         <div class="dropgrid">
           <div class="drop">
-            <h3>City / Country</h3>
+            <h3>City</h3>
             <p class="files">
               @if (geoipFile("city"); as f) {
                 @if (f.found) {
@@ -96,6 +97,31 @@
               <input type="file" accept=".mmdb" (change)="onFileSelected('city', $event)" />
               Upload GeoLite2-City.mmdb / dbip-city-lite.mmdb
             </label>
+          </div>
+
+          <div class="drop">
+            <h3>Country</h3>
+            <p class="files">
+              @if (geoipFile("country"); as f) {
+                @if (f.found) {
+                  <span class="mono">{{ f.name }}</span>
+                  <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                } @else {
+                  <small class="warn">Not loaded</small>
+                }
+              } @else {
+                <small class="warn">No country database available.</small>
+              }
+            </p>
+            <label class="upload">
+              <input type="file" accept=".mmdb" (change)="onFileSelected('country', $event)" />
+              Upload GeoLite2-Country.mmdb / dbip-country-lite.mmdb
+            </label>
+            <p class="hint-text">
+              Country DB provides country-level geolocation when City DB is unavailable.
+              Download from <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/" target="_blank" rel="noopener">MaxMind</a>
+              (free account required).
+            </p>
           </div>
 
           <div class="drop">
@@ -126,7 +152,14 @@
 
       <p class="note">
         Files are also watched on disk in <span class="mono">./data/geoip/</span> and hot-reloaded automatically.
-        See <span class="mono">data/geoip/README.md</span> for download links.
+        Extract bundled databases with <span class="mono">./scripts/extract-geolite.sh</span>.
+      </p>
+      <p class="note attribution">
+        This product includes GeoLite2 data created by MaxMind, available from
+        <a href="https://www.maxmind.com" target="_blank" rel="noopener">https://www.maxmind.com</a>.
+        GeoLite2 data is licensed under
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+        Databases should be updated regularly (MaxMind publishes updates weekly).
       </p>
     </section>
   </div>
