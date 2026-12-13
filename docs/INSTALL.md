@@ -45,7 +45,7 @@ Run these commands in PowerShell or a terminal. Choose a folder where you want
 to keep the project; the clone creates a `dht-webgui` folder inside it.
 
 ```text
-git clone --branch feat/geoip-live-connections https://github.com/draatman/dht-webgui.git
+git clone --branch feat/geolite2-updates https://github.com/draatman/dht-webgui.git
 cd dht-webgui
 docker compose -f docker-compose.prod.yml up -d --build
 ```
@@ -191,7 +191,7 @@ Prerequisites: **Go 1.23+**, **Node 20+ / npm**, **PostgreSQL 13+**.
 
 ```bash
 git clone https://github.com/draatman/dht-webgui.git
-cd dht-webgui && git checkout feat/geoip-live-connections
+cd dht-webgui && git checkout feat/geolite2-updates
 
 # Build the Web UI (embedded into the Go binary)
 cd webui && npm ci --no-audit --no-fund && npm run build && cd ..
@@ -250,12 +250,55 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 - **Never committed / never in the image:** `.mmdb` files are git-ignored and mounted
   via the `./data/geoip` volume.
 
-Obtain compatible databases from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/)
-or [DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their
-licensing and download instructions.
-Automatic MaxMind downloads are not implemented. Review MaxMind's current terms,
-attribution and update requirements before using its databases; this session
-could not verify them. Never commit credentials or database files.
+### Automatic MaxMind updates
+
+The optional MaxMind `geoipupdate` container downloads GeoLite2 City and ASN.
+Lookups remain offline; only the updater contacts MaxMind. Create a free
+[MaxMind account](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/),
+accept the license, and obtain your account ID and license key. On the host, create
+a private `.env` in the project directory (do not put credentials in Git):
+
+```text
+GEOIPUPDATE_ACCOUNT_ID=your_account_id
+GEOIPUPDATE_LICENSE_KEY=your_license_key
+```
+
+Restrict access to the file, e.g. `chmod 600 .env` on Linux. `.env` is ignored
+by Git and excluded from the Docker build context. Environment variables and
+container configuration can be read by Docker administrators; do not share
+`docker compose config` output containing secrets.
+
+Run the app and optional updater together:
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.geoip.yml up -d --build
+docker compose -f docker-compose.prod.yml -f docker-compose.geoip.yml ps
+docker compose -f docker-compose.prod.yml -f docker-compose.geoip.yml logs --tail=100 geoipupdate
+```
+
+The updater checks every 24 hours, writes each download to a temporary file,
+checks its checksum, then replaces that database atomically. Failed downloads
+leave the existing file intact; check logs and container health and fix failures
+promptly. City and ASN update independently. The app watches the shared
+directory and reloads changed databases within a few seconds. Check readiness
+and build dates in **Trackers & GeoIP** or `/api/geoip/status`. The updater
+requires outbound DNS and HTTPS for downloads, including redirects to MaxMind's
+download hosts; the application does not send IP lookups to MaxMind. No MaxMind
+credentials are needed if updating manually.
+
+Follow the current [GeoLite EULA](https://www.maxmind.com/en/geolite2/eula):
+provide attribution, promptly use updated databases, and stop using and destroy
+old copies within 30 days after release of a replacement. This includes copies
+in backups: manage and remove them as required. If updates fail, retaining an old
+database for recovery does not override this obligation; remove it from the
+live directory and backups before the deadline if it cannot be updated. Check
+the current agreement for sharing, termination, and other terms. This product
+includes GeoLite Data created by MaxMind, available from
+[https://www.maxmind.com](https://www.maxmind.com).
+
+Alternatively, manually obtain compatible databases from
+[MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data/) or
+[DB-IP](https://db-ip.com/db/download/ip-to-city-lite) and follow their terms.
 
 ---
 

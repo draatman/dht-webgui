@@ -87,9 +87,12 @@ func (l *loader) Start() {
 	}
 
 	l.watchOnce.Do(func() {
-		l.watcherStop = make(chan struct{})
+		stop := make(chan struct{})
+		l.watchOnceLock.Lock()
+		l.watcherStop = stop
+		l.watchOnceLock.Unlock()
 
-		go l.watch()
+		go l.watch(stop)
 	})
 }
 
@@ -129,15 +132,14 @@ func (l *loader) signature() string {
 	return b.String()
 }
 
-func (l *loader) watch() {
-	lastSignature := l.signature()
-
+func (l *loader) watch(stop <-chan struct{}) {
+	lastSignature := ""
 	ticker := time.NewTicker(watchInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-l.watcherStop:
+		case <-stop:
 			return
 		case <-ticker.C:
 			sig := l.signature()

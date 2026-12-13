@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/maxmind/mmdbwriter"
 	"github.com/maxmind/mmdbwriter/mmdbtype"
@@ -275,6 +276,34 @@ func TestConcurrentLookupAndReload(t *testing.T) {
 		}
 	}
 	wg.Wait()
+}
+
+func TestWatcherLoadsAtomicallyReplacedDatabase(t *testing.T) {
+	dir := t.TempDir()
+	l, err := New(Config{Directory: dir, Watch: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Start()
+	defer l.Stop()
+
+	temp := filepath.Join(dir, "GeoLite2-ASN.mmdb.temporary")
+	writeASNDB(t, temp)
+	if err := os.Rename(temp, filepath.Join(dir, "GeoLite2-ASN.mmdb")); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(3 * watchInterval)
+	for time.Now().Before(deadline) {
+		if l.Status().ASNReady {
+			loc := l.Lookup(netip.MustParseAddr("145.5.5.5"))
+			if loc.ASN != 64500 {
+				t.Fatalf("unexpected ASN after reload: %+v", loc)
+			}
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("watcher did not load atomically replaced database")
 }
 
 func toMMDBMap(in map[string]any) mmdbtype.Map {

@@ -14,17 +14,21 @@ Format:
 
 ---
 
-## 2026-12-13 — MaxMind and lockfile investigation blocked
-- Error: Current MaxMind licensing/update documentation could not be fetched;
-  the authoritative lookup was denied. Automatic updates are not implemented.
+## 2026-12-13 — Lockfile repair blocked
 - Error: npm 10 reports missing `@angular/core@17.2.0` in the lockfile. The
   transloco keys manager depends on Angular compiler 17.2.0, whose matching
   core peer is absent. Offline lock regeneration lacked cached metadata;
   online regeneration was denied. The Dockerfile now uses `npm ci`, but the
   Docker build fails at that step with the same missing-peer error.
-- Next step: authorize access to the MaxMind documentation and npm registry,
-  repair the dependency graph and lockfile with the Node 20/npm 10 toolchain,
-  and implement and test updates after checking the current terms.
+- Next step: authorize lockfile repair with the Node 20/npm 10 toolchain.
+- Follow-up: Local `npm install --package-lock-only` under npm 11 left the
+  lockfile unchanged. The Node 20 Docker lock-generation action and an npm 10
+  execution were denied; neither was retried.
+- Follow-up: The repeated request allowed consultation of MaxMind's published
+  EULA and official updater documentation. The optional updater is configured
+  separately; actual authenticated downloads still require user credentials.
+- Pulling the official updater image was denied, so the updater container was
+  not run in this environment. Compose is also unavailable here.
 
 ## 2026-12-13 — App container missing Docker network attachment
 - Error: A user's Bitmagnet container restarted because it could not reach or

@@ -18,13 +18,16 @@ Workflow rules:
   container recovery. The network attachment's underlying cause is unknown.
 - **Incomplete:** `npm ci` is restored in the Dockerfile, but the npm 10 lockfile
   repair is blocked and the Docker build fails; do not deploy this branch as
-  verified. MaxMind documentation
-  access was denied and automatic updates have not been implemented. See
-  `ERRORS.md` for details and next steps.
+  verified. See `ERRORS.md` for details and next steps.
+- **MaxMind updater:** optional Compose overlay runs MaxMind's official
+  `geoipupdate` against the existing watched GeoIP directory. See the install
+  guide for credentials, update monitoring, attribution, and license obligations.
+  The updater image pull was denied and authenticated downloads were not tested.
 - **GeoIP:** invalid manual uploads are tested not to replace the current MMDB;
   loader reloads keep mapped files open while concurrent lookups use them.
-- **Checks:** `go test ./...` and `go test -race ./internal/geoip/...` passed.
-  Docker Compose is unavailable in this environment.
+- **Checks:** `go test ./...`, `go test -race ./internal/geoip/...`, Angular
+  production build and lint passed. Docker Compose is unavailable; its YAML
+  and required port/updater values were checked without running services.
 - **PC install guide:** `docs/INSTALL.md` now has Windows, macOS and Linux
   Docker setup, startup, verification, persistence and troubleshooting steps,
   including the npm peer-dependency failure in older Dockerfile checkouts.
