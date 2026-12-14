@@ -5,7 +5,7 @@ type Config struct {
 	// Directory is the folder scanned for .mmdb files. Relative paths are
 	// resolved against the process working directory.
 	Directory string
-	// CacheCapacity is the maximum number of cached network prefixes.
+	// CacheCapacity is the maximum number of cached IP addresses.
 	CacheCapacity int
 	// Disabled turns off GeoIP resolution entirely (all lookups return
 	// "not found"). Useful when no databases are available.

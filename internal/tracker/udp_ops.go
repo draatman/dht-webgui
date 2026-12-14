@@ -92,7 +92,8 @@ func (c *udpClient) announce(
 	binary.BigEndian.PutUint32(req[12:16], txID)
 	copy(req[16:36], infohash[:])
 	copy(req[36:56], peerID[:])
-	// downloaded, left and uploaded remain zero: we are a passive observer.
+	// Match HTTP announces: the passive observer does not claim to be a seed.
+	binary.BigEndian.PutUint64(req[64:72], 1)
 	binary.BigEndian.PutUint32(req[80:84], 2) // event: 2 = started
 	binary.BigEndian.PutUint32(req[84:88], 0) // ip address
 	binary.BigEndian.PutUint32(req[88:92], txID)
@@ -136,7 +137,7 @@ func (c *udpClient) announce(
 			continue
 		}
 
-		result.Peers = append(result.Peers, Peer{IP: ip.String(), Port: peerPort, Seed: true})
+		result.Peers = append(result.Peers, Peer{IP: ip.String(), Port: peerPort})
 	}
 
 	return result, nil

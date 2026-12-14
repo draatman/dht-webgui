@@ -14,6 +14,32 @@ Format:
 
 ---
 
+## 2026-12-14 — GeoIP cache and reload correctness
+
+- Error: Different addresses in one IPv4 /24 or IPv6 /56 could receive the
+  same cached location or ASN, and an invalid atomic replacement could unload
+  a previously working database.
+- Root cause: The cache key rounded addresses to fixed prefixes without
+  considering database network boundaries. Reload unconditionally swapped in
+  nil readers after open failures.
+- Fix: Cache individual IP addresses and retain the prior reader for each role
+  that fails to open, while reporting the reload error. Serialize reloads and
+  continue loading valid roles. Replace database files atomically, not in place.
+- Verification: IPv4 and IPv6 same-subnet and failed-reload/recovery
+  regressions pass under `go test -race ./internal/geoip`.
+
+## 2026-12-14 — UDP tracker seeder claims
+
+- Error: UDP announces presented the passive observer as a seeder and marked
+  every compact peer as a seeder.
+- Root cause: The request used zero bytes left, and the parser hard-coded a
+  seed flag that the compact response does not provide.
+- Fix: Announce one byte left, matching HTTP behavior, and do not claim that
+  returned peers are seeds when their status is unknown.
+- Verification: A local UDP tracker regression test checks the request and
+  response; `go test -race ./internal/tracker` passed. Live trackers were not
+  tested.
+
 ## 2026-12-14 — Main branch publication blocked
 
 - Error: The user requested a push to `master`, but merging the newer remote

@@ -57,7 +57,8 @@ func ValidTrackerURL(rawURL string) bool {
 type Peer struct {
 	IP   string `json:"ip"`
 	Port uint16 `json:"port"`
-	// Seed indicates the peer claims to be a seeder (HTTP "left" == 0).
+	// Seed is true only when the peer is known to be a seeder. Compact tracker
+	// responses do not report this, so false may also mean unknown.
 	Seed bool `json:"seed"`
 }
 
