@@ -12,6 +12,27 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 tracker follow-up review:** fixed HTTP tracker announce peer
+  parsing: compact peer strings are now decoded from bencode before their
+  IPv4 records are read, dictionary-form peers are supported, and malformed
+  compact data is surfaced as an invalid tracker response. Scrape responses
+  now select the requested binary infohash rather than whichever map entry
+  happens to be returned first. Added regression tests. The tracker page now
+  supports case-insensitive URL/label search and enabled/disabled/error
+  filters, shows the visible/total count, and displays the last scrape time.
+- **Tracker follow-up validation:** `go test -race ./internal/tracker/...`,
+  `npm --prefix webui run lint`, `npm --prefix webui run build`, and
+  `./webui/node_modules/.bin/tsc --noEmit -p webui/tsconfig.spec.json` passed.
+  HTTP protocol tests use an in-process transport; they do not prove live
+  tracker availability. Browser tests and the deployed installation have not
+  been verified. This is a focused tracker review, not a full repository
+  audit.
+- **Branch/publishing status:** the user requested changes remain on
+  `feat/geolite2-updates` for testing before merge. The separate latest-master
+  worktree was pushed to `master` at `8875cc4`, and the user confirmed pulling
+  it. This feature branch predates that commit, so these follow-up changes are
+  being committed and pushed to the feature branch only; do not force-push or
+  merge to `master` without a fresh request.
 - **2026-12-14 tracker-page investigation:** corrected HTTP scrape URL
   derivation (`/announce` previously became `/scrapee`) and preserved
   existing tracker query parameters. Tracker imports now count duplicates as
@@ -25,10 +46,7 @@ Workflow rules:
   Added frontend regression tests, but browser tests were not run because
   authorization for the test server was denied. The user's running
   installation was not inspected; the scrape bug is confirmed but may not be
-  the   only cause of its reported tracker-page problem. The user subsequently
-  requested a push to `master`; integrate its newer commits before pushing,
-  without overwriting remote history. The session denied the required merge
-  into `feat/geolite2-updates`, so publication is blocked; see `ERRORS.md`.
+  the only cause of its reported tracker-page problem.
 - **2026-12-14 IP map inspector:** fetched the latest `master` and fast-forwarded
   the local `feat/geolite2-updates` branch to `82335a6`. Map markers now open
   the IP inspector by click or keyboard. The panel shows all retained node and

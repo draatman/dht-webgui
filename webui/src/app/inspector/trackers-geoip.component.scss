@@ -129,6 +129,30 @@
 
 $cols: 1fr 70px 90px 70px 80px 40px;
 
+.tracker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  input,
+  select {
+    background: #04090d;
+    border: 1px solid #17303c;
+    border-radius: 5px;
+    color: #d3e3ec;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  input {
+    flex: 1 1 180px;
+  }
+  span {
+    color: #8fa3ad;
+    font-size: 11px;
+  }
+}
+
 .tracker-table {
   .head,
   .row {

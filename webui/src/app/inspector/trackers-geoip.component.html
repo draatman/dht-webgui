@@ -36,6 +36,17 @@
         </div>
       </div>
 
+      <div class="tracker-filters">
+        <input aria-label="Search trackers" placeholder="Search tracker URL or label" [(ngModel)]="trackerSearch" (ngModelChange)="filterTrackers()" />
+        <select aria-label="Filter trackers by status" [(ngModel)]="trackerFilter" (ngModelChange)="filterTrackers()">
+          <option value="all">All trackers</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+          <option value="errors">With errors</option>
+        </select>
+        <span>{{ filteredTrackers.length }} / {{ trackers.length }} shown</span>
+      </div>
+
       <div class="tracker-table">
         <div class="head">
           <span>URL</span>
@@ -45,12 +56,13 @@
           <span>Origin</span>
           <span></span>
         </div>
-        @for (t of trackers; track trackById($index, t)) {
+        @for (t of filteredTrackers; track trackById($index, t)) {
           <div class="row {{ t.healthy ? 'ok' : 'bad' }}">
             <span class="url" [title]="t.url">
               {{ t.label || t.url }}
               @if (t.lastError) { <small class="tracker-error">{{ t.lastError }}</small> }
               @else if (!t.lastScrapedAt) { <small>Not scraped yet</small> }
+              @else { <small>Last scraped {{ t.lastScrapedAt | date:"medium" }}</small> }
             </span>
             <span class="scheme">{{ t.scheme }}</span>
             <span>
@@ -64,7 +76,7 @@
           </div>
         } @empty {
           @if (!trackersLoading && !trackersError) {
-            <p class="empty">No trackers configured yet.</p>
+            <p class="empty">{{ trackers.length ? "No trackers match these filters." : "No trackers configured yet." }}</p>
           }
         }
       </div>

@@ -20,8 +20,25 @@ Format:
 - Context: Remote `master` was at `097be9f`, ahead of the feature branch's
   original base `82335a6`. The tracker and IP inspector changes were committed
   locally as `4aaee45`. No history was overwritten or pushed.
-- Next step: With authorization, merge the latest remote `master`, resolve any
-  conflicts, validate the result, and push to `master` without force.
+- Resolution: On the user's follow-up instruction, fetched `master` into a
+  separate worktree, applied the changes while preserving newer master code
+  and logs, and pushed `8875cc4` to `master` without force. The user confirmed
+  pulling that update. Further work remains on `feat/geolite2-updates` for
+  testing.
+
+## 2026-12-14 — HTTP tracker peer response decoded incorrectly
+- Error: Compact HTTP peer responses were read as if their bencoded values
+  were raw peer bytes, and dictionary-form peer lists could be misidentified.
+  Scrape processing could also accept counts for the wrong infohash.
+- Root cause: The bencode `Bytes` unmarshaller retains the complete encoded
+  bencode value; the parser treated it as decoded payload. Scrape processing
+  returned the first file-map entry rather than matching the requested hash.
+- Fix: Decode compact strings and dictionary lists based on their bencode
+  representation, reject malformed compact lengths, and select the scrape
+  result by the requested binary infohash.
+- Verification: Added in-process HTTP protocol regression tests;
+  `go test -race ./internal/tracker/...` passed. Live tracker traffic and
+  browser interaction remain unverified.
 
 ## 2026-12-14 — Tracker scrape and page errors
 - Error: HTTP tracker scraping used `/scrapee` instead of `/scrape`, discarded
