@@ -6,35 +6,10 @@ import (
 	"sync"
 )
 
-const (
-	defaultCacheCapacity = 100_000
-	ipv4PrefixBits       = 24
-	ipv6PrefixBits       = 56
-)
-
-// cacheKey is a coarse network prefix so that hits from the same /24 or /56
-// share a lookup result, which keeps the cache small and highly effective while
-// still resolving city-level detail for the vast majority of hosts.
-type cacheKey struct {
-	addr netip.Addr
-	bits uint8
-}
-
-func newCacheKey(ip netip.Addr) cacheKey {
-	addr := ip.Unmap()
-	if addr.Is4() {
-		prefix, _ := addr.Prefix(ipv4PrefixBits)
-
-		return cacheKey{addr: prefix.Addr(), bits: ipv4PrefixBits}
-	}
-
-	prefix, _ := addr.Prefix(ipv6PrefixBits)
-
-	return cacheKey{addr: prefix.Addr(), bits: ipv6PrefixBits}
-}
+const defaultCacheCapacity = 100_000
 
 type cacheEntry struct {
-	key   cacheKey
+	key   netip.Addr
 	value Location
 }
 
@@ -42,7 +17,7 @@ type locationCache struct {
 	mu       sync.Mutex
 	capacity int
 	order    *list.List
-	items    map[cacheKey]*list.Element
+	items    map[netip.Addr]*list.Element
 	hits     uint64
 	misses   uint64
 }
@@ -55,12 +30,12 @@ func newLocationCache(capacity int) *locationCache {
 	return &locationCache{
 		capacity: capacity,
 		order:    list.New(),
-		items:    make(map[cacheKey]*list.Element, capacity),
+		items:    make(map[netip.Addr]*list.Element, capacity),
 	}
 }
 
 func (c *locationCache) get(ip netip.Addr) (Location, bool) {
-	key := newCacheKey(ip)
+	key := ip.Unmap()
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -78,7 +53,7 @@ func (c *locationCache) get(ip netip.Addr) (Location, bool) {
 }
 
 func (c *locationCache) put(ip netip.Addr, loc Location) {
-	key := newCacheKey(ip)
+	key := ip.Unmap()
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -114,5 +89,5 @@ func (c *locationCache) reset() {
 	defer c.mu.Unlock()
 
 	c.order.Init()
-	c.items = make(map[cacheKey]*list.Element, c.capacity)
+	c.items = make(map[netip.Addr]*list.Element, c.capacity)
 }

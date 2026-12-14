@@ -7,6 +7,9 @@ import (
 
 // Reload re-opens all databases from disk and swaps them in atomically.
 func (l *loader) Reload() error {
+	l.reloadMu.Lock()
+	defer l.reloadMu.Unlock()
+
 	cityPath := resolveFile(l.dir, cityFileNames)
 	asnPath := resolveFile(l.dir, asnFileNames)
 	countryPath := resolveFile(l.dir, countryFileNames)
@@ -54,6 +57,18 @@ func (l *loader) Reload() error {
 
 	l.mu.Lock()
 	oldCity, oldASN, oldCountry := l.city, l.asn, l.country
+	retainOnError := func(index int, old, next *maxmindDB) *maxmindDB {
+		if files[index].Error != "" && old != nil {
+			reloadError := files[index].Error
+			files[index] = old.info(files[index].Role)
+			files[index].Error = reloadError
+			return old
+		}
+		return next
+	}
+	newCity = retainOnError(0, oldCity, newCity)
+	newASN = retainOnError(1, oldASN, newASN)
+	newCountry = retainOnError(2, oldCountry, newCountry)
 	l.city, l.asn, l.country = newCity, newASN, newCountry
 	l.cache.reset()
 	l.status.Files = files
@@ -69,9 +84,15 @@ func (l *loader) Reload() error {
 	}
 
 	// Lookups hold the read lock while using the mapped databases.
-	oldCity.close()
-	oldASN.close()
-	oldCountry.close()
+	if oldCity != newCity {
+		oldCity.close()
+	}
+	if oldASN != newASN {
+		oldASN.close()
+	}
+	if oldCountry != newCountry {
+		oldCountry.close()
+	}
 	l.mu.Unlock()
 
 	if firstErr != nil {

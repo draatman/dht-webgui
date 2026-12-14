@@ -2,8 +2,11 @@ package tracker
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,6 +17,63 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
 	"gorm.io/gorm"
 )
+
+func TestUDPAnnounceDoesNotClaimSeeding(t *testing.T) {
+	server, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	if err := server.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	requestLeft := make(chan uint64, 1)
+	serverErr := make(chan error, 1)
+	go func() {
+		buf := make([]byte, 1024)
+		n, addr, err := server.ReadFrom(buf)
+		if err != nil || n != 16 {
+			serverErr <- fmt.Errorf("connect request: %d bytes: %v", n, err)
+			return
+		}
+		response := make([]byte, 16)
+		binary.BigEndian.PutUint32(response[4:8], binary.BigEndian.Uint32(buf[12:16]))
+		binary.BigEndian.PutUint64(response[8:16], 42)
+		if _, err := server.WriteTo(response, addr); err != nil {
+			serverErr <- err
+			return
+		}
+		n, addr, err = server.ReadFrom(buf)
+		if err != nil || n != 98 {
+			serverErr <- fmt.Errorf("announce request: %d bytes: %v", n, err)
+			return
+		}
+		requestLeft <- binary.BigEndian.Uint64(buf[64:72])
+		response = make([]byte, 26)
+		binary.BigEndian.PutUint32(response[0:4], udpActionAnnounce)
+		binary.BigEndian.PutUint32(response[4:8], binary.BigEndian.Uint32(buf[12:16]))
+		copy(response[20:], []byte{1, 2, 3, 4, 0x1f, 0x90})
+		_, err = server.WriteTo(response, addr)
+		serverErr <- err
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	result, err := newUDPClient(time.Second).announce(ctx, "udp://"+server.LocalAddr().String(), [20]byte{}, [20]byte{}, 3334, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := <-serverErr; err != nil {
+		t.Fatal(err)
+	}
+	if left := <-requestLeft; left == 0 {
+		t.Error("passive observer announced itself as a seeder")
+	}
+	if len(result.Peers) != 1 || result.Peers[0].Seed {
+		t.Fatalf("tracker did not identify peer as a seeder: %+v", result.Peers)
+	}
+}
 
 func TestPersistScrapeReturnsDatabaseFailure(t *testing.T) {
 	want := errors.New("database unavailable")

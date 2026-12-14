@@ -248,7 +248,10 @@ The app never calls a GeoIP web service. It reads `.mmdb` files from
 | `GeoLite2-Country.mmdb` / `dbip-country-lite.mmdb` | country fallback when City does not resolve a country |
 
 - **Hot-reload:** dropping a file into the directory reloads it within a few seconds —
-  no restart.
+  no restart. Replace existing files atomically (write a temporary file and
+  rename it), rather than overwriting an open database in place. If a
+  replacement cannot be opened, the app keeps the previous database in memory
+  and reports the error in GeoIP status. Removing a database file unloads it.
 - **Web upload:** the **Trackers & GeoIP** tab lets you select an MMDB or
   GeoLite2 ZIP separately for City, ASN and Country. A ZIP must contain exactly
   one matching GeoLite2 MMDB for that role. The app streams that file without

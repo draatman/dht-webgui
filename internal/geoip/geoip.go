@@ -109,6 +109,7 @@ type loader struct {
 	cache        *locationCache
 	disabled     bool
 	watchEnabled bool
+	reloadMu     sync.Mutex
 	mu           sync.RWMutex
 	city         *maxmindDB
 	asn          *maxmindDB

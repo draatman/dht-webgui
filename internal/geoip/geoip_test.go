@@ -139,8 +139,8 @@ func TestLoaderLookupCityAndASN(t *testing.T) {
 		t.Errorf("isp: got %q", loc.ISP)
 	}
 
-	// Second lookup of the same /24 must be served from cache.
-	loc2 := l.Lookup(netip.MustParseAddr("145.100.1.200"))
+	// A repeated lookup of the same address must be served from cache.
+	loc2 := l.Lookup(netip.MustParseAddr("145.100.1.1"))
 	if loc2.City != loc.City {
 		t.Errorf("cached lookup mismatch: %+v vs %+v", loc2, loc)
 	}
@@ -152,6 +152,93 @@ func TestLoaderLookupCityAndASN(t *testing.T) {
 
 	if st.CacheHits == 0 {
 		t.Errorf("expected cache hits > 0")
+	}
+}
+
+func TestLookupDistinguishesAddressesInSameSubnet(t *testing.T) {
+	dir := t.TempDir()
+	w, err := mmdbwriter.New(mmdbwriter.Options{
+		DatabaseType: "GeoLite2-ASN", RecordSize: 24,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []struct {
+		cidr string
+		asn  uint
+	}{
+		{"145.100.1.1/32", 64500},
+		{"145.100.1.2/32", 64501},
+		{"2606:4700:100::1/128", 64502},
+		{"2606:4700:100::2/128", 64503},
+	} {
+		_, network, err := net.ParseCIDR(entry.cidr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Insert(network, toMMDBMap(map[string]any{"autonomous_system_number": entry.asn})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeTree(t, w, filepath.Join(dir, "GeoLite2-ASN.mmdb"))
+	l, err := New(Config{Directory: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		ip   string
+		want uint
+	}{
+		{"145.100.1.1", 64500},
+		{"145.100.1.2", 64501},
+		{"145.100.1.3", 0},
+		{"2606:4700:100::1", 64502},
+		{"2606:4700:100::2", 64503},
+		{"2606:4700:100::3", 0},
+	} {
+		if got := l.Lookup(netip.MustParseAddr(tc.ip)).ASN; got != tc.want {
+			t.Errorf("%s: ASN = %d, want %d", tc.ip, got, tc.want)
+		}
+	}
+}
+
+func TestFailedReloadPreservesWorkingDatabase(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "GeoLite2-City.mmdb")
+	writeCityDB(t, path)
+	l, err := New(Config{Directory: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Replace the file, rather than modifying the currently mapped database.
+	replacement := filepath.Join(dir, "replacement")
+	if err := os.WriteFile(replacement, []byte("invalid database"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(replacement, path); err != nil {
+		t.Fatal(err)
+	}
+	writeASNDB(t, filepath.Join(dir, "GeoLite2-ASN.mmdb"))
+	if err := l.Reload(); err == nil {
+		t.Fatal("expected reload error")
+	}
+	if loc := l.Lookup(netip.MustParseAddr("145.5.5.5")); loc.City != "Amsterdam" || loc.ASN != 64500 {
+		t.Fatalf("working database was lost: %+v", loc)
+	}
+	if status := l.Status(); !status.CityReady || !status.ASNReady || status.LastError == "" || status.Files[0].Error == "" {
+		t.Fatalf("status should show the retained database and reload error: %+v", status)
+	}
+
+	writeCityDB(t, replacement)
+	if err := os.Rename(replacement, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Reload(); err != nil {
+		t.Fatalf("reload after restoring valid database: %v", err)
+	}
+	if status := l.Status(); !status.CityReady || status.LastError != "" || status.Files[0].Error != "" {
+		t.Fatalf("status did not recover: %+v", status)
 	}
 }
 

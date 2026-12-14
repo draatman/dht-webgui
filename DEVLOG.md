@@ -13,6 +13,15 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 fresh master review:** based on `master` at `e6290c9`, fixed
+  GeoIP cache collisions between different IP addresses, retained working
+  databases when an atomic replacement fails to open, and corrected UDP
+  tracker seeder claims. Added focused regression tests and documented safe
+  database replacement. `go test ./...`, `go test -race ./internal/geoip
+  ./internal/api ./internal/tracker`, and `go vet` for those packages passed.
+  The review sampled backend, UI, tracker and deployment code; it was not an
+  exhaustive audit. Browser, live tracker and deployed-stack behavior were
+  not verified. See Active Bugs for an outstanding tracker error-handling issue.
 - **2026-12-14 code review + fixes — complete:** staticcheck/vet/gofmt findings
   from the review were fixed and pushed. The fixes went to a dedicated review
   branch (`fix/code-review-fixes`, commit `97192a3`) for a second AI to check;
@@ -277,6 +286,15 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 
 ## Modified Files
 
+### Fresh master review
+
+- `internal/geoip/{cache,config,geoip,loader_reload,geoip_test}.go` — cache
+  exact addresses and preserve active readers on failed reload.
+- `internal/tracker/{udp_ops,protocol,tracker_test}.go` — avoid unsupported
+  seed claims in UDP announce requests and compact peer responses.
+- `docs/INSTALL.md`, `ERRORS.md` and this log — operational guidance and
+  review findings.
+
 ### New Go packages
 
 - `internal/alerts/*` (alerts.go, alertsfx/module.go) — alert dispatch via the
@@ -336,6 +354,10 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 
 ## Active Bugs
 
+- Tracker peer discovery currently discards individual announce errors in
+  `internal/tracker/manager_scrape.go` and may return an empty success when
+  every tracker fails. Partial-failure reporting requires an API behavior
+  decision; it was not changed in this review.
 - None blocking. The `NetworkBlocker` is a documented no-op stub: it logs
   intended firewall changes but does not program iptables/nftables yet.
 - `go build ./...` fails on the production `data/postgres` volume permission
@@ -346,6 +368,9 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
   left untouched.
 
 ## Exact Next Step
+
+Review the fresh-master bug-fix pull request before merging. Do not treat
+passing unit tests as live deployment verification.
 
 1. (Done) `feat/geolite2-updates` pushed at `8dfd481`; `master` now at
    `446d424` (includes the code-review fixes via merge of
