@@ -12,6 +12,12 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 code review + fixes — complete:** staticcheck/vet/gofmt findings
+  from the review were fixed and pushed. The fixes went to a dedicated review
+  branch (`fix/code-review-fixes`, commit `97192a3`) for a second AI to check;
+  after sign-off the developer asked to push to the main branch, so it was
+  merged into `master` (`446d424`). See "Code review fixes" under Completed and
+  the "Modified Files" section for the full list.
 - **2026-12-14 bug-fix + live verification — complete:** fixed the broken
   `internal/app` wiring (import cycles, wrong CLI library, broken fx groups)
   and verified the app end-to-end using disposable containers/volumes, never
@@ -204,6 +210,7 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 | 13 | **Automatic alerts and resource dashboards** | ✅ done (stub wiring; fire wall/iptables still no-op) |
 | 14 | **PeerBlock-compatible IP blocking (in-memory)** | ✅ done |
 | 15 | **Docker Compose upgrade/rollback procedures** | ⚠️ scripts shipped, not yet validated against real data |
+| 16 | **Code review fixes** (staticcheck/vet/gofmt + alert path) | ✅ done — see below |
 
 ## Modified Files
 
@@ -233,6 +240,28 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 - `webui/src/app/app.routes.ts` (new tabs), `webui/src/app/layout/layout.component.html` (top nav)
 - `webui/angular.json` (emit `src/assets`)
 
+### Code review fixes (2026-12-14)
+- Fix ineffective `break` statements inside `select` (staticcheck SA4011):
+  - `internal/database/postgres/postgres.go` — `waitForPing` now uses a labeled
+    `retryLoop` and breaks out on context cancellation instead of spinning.
+  - `internal/dhtcrawler/get_peers.go` and `scrape.go` — node-discovery loops
+    now break out of the range loop when the 1s discovery budget expires.
+- Remove dead code (staticcheck U1000): unused `sync.Map` hack in
+  `internal/events/bus_impl.go`, `ipInCIDR` (`ipblocking.go`), `executeCommand`
+  (`networkblocker.go`), and the unused `io_Writer` alias (`api/helpers.go`).
+- Make `bus.Stop()` idempotent — the previously unused `sweepOnce sync.Once`
+  now guards `close(b.sweepStop)` so a second `Stop()` no longer panics.
+- Alert helper path: `internal/alerts/alerts.go` no longer relies on a
+  relative `./scripts/send-alert.sh`; it resolves the script from the
+  `BITMAGNET_ALERT_SCRIPT` env var or an absolute default, and `Dockerfile`
+  now ships the script at `/usr/local/bin/send-alert.sh`.
+- `gofmt` applied across changed files; `internal/api/trackers.go` simplified
+  with `strings.FieldsFunc(...)...`.
+- Added `internal/alerts/alerts_test.go` (6 tests covering path resolution and
+  script success/failure).
+- `.gitignore`: ignore local `go build ./...` main-package outputs
+  (`/dev`, `/gen`, `/genmmdb`).
+
 ### Infra / docs
 - `Dockerfile` (multi-stage incl. Angular build), `docker-compose.prod.yml`
 - `DEVLOG.md`, `ERRORS.md`, `data/geoip/README.md`, `.gitignore`
@@ -243,11 +272,16 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
   intended firewall changes but does not program iptables/nftables yet.
 - `go build ./...` fails on the production `data/postgres` volume permission
   (uid 70); a data-directory quirk, not code.
+- Fixed in code-review passes: the `break`-in-`select` bugs and `bus.Stop()`
+  double-close panic are gone. Remaining staticcheck U1000 findings are
+  pre-existing upstream dead code (ktable/btree, ring, stats, tracker helpers)
+  left untouched.
 
 ## Exact Next Step
 
-1. (Done) `feat/geolite2-updates` pushed at `8dfd481`; `master` merged+pushed at
-   `5eb856e`.
+1. (Done) `feat/geolite2-updates` pushed at `8dfd481`; `master` now at
+   `446d424` (includes the code-review fixes via merge of
+   `fix/code-review-fixes`).
 2. Validate a real upgrade/rollback against a **copy** of the production
    PostgreSQL volume before relying on `scripts/deploy.sh` /
    `scripts/rollback-migration.sh`.
@@ -278,8 +312,10 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 - `upstream` → `https://github.com/bitmagnet-io/bitmagnet.git` (read-only base we forked).
 - Branch `feat/geolite2-updates` is **pushed** and tracking
   `origin/feat/geolite2-updates` (HEAD `8dfd481`).
-- `master` is **merged and pushed** at `5eb856e` (contains the alerts,
-  dashboards, PeerBlock IP blocking work plus the build fix).
+- Branch `fix/code-review-fixes` is **pushed** at `97192a3` (code-review fixes;
+  kept for reference, merged into `master`).
+- `master` is **merged and pushed** at `446d424` (alerts, dashboards, PeerBlock
+  IP blocking, the build fix, and the code-review fixes).
 
 Notes: the earlier "403 Permission denied" was because `origin` still pointed at the upstream
 `bitmagnet-io/bitmagnet` org repo (you can't push there). Renaming it to `upstream` and pointing
