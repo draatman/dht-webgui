@@ -10,8 +10,6 @@ func New() fx.Option {
 		"blocking",
 		fx.Provide(
 			blocking.New,
-			blocking.NewIPBlocker,
-			blocking.NewSystemNetworkBlocker,
 		),
 	)
 }

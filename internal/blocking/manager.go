@@ -33,7 +33,7 @@ type manager struct {
 	maxBufferSize int
 	lastFlushedAt time.Time
 	maxFlushWait  time.Duration
-	
+
 	// IP blocking components
 	ipBlocker      IPBlocker
 	networkBlocker NetworkBlocker

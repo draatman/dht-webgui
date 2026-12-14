@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
-	"time"
 
 	"go.uber.org/fx"
 )
@@ -46,7 +45,7 @@ func (m *manager) SendAlert(ctx context.Context, message string) error {
 func (m *manager) TriggerAlert(ctx context.Context, alertType string, details map[string]interface{}) error {
 	// Format the alert message with type and details
 	message := fmt.Sprintf("bitmagnet alert: %s", alertType)
-	
+
 	if len(details) > 0 {
 		detailStrs := make([]string, 0, len(details))
 		for k, v := range details {

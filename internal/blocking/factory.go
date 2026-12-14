@@ -19,7 +19,7 @@ type Params struct {
 
 type Result struct {
 	fx.Out
-	Manager Manager `group:"blocking_managers"`
+	Manager lazy.Lazy[Manager]
 	AppHook fx.Hook `group:"app_hooks"`
 }
 
@@ -32,24 +32,18 @@ func New(params Params) Result {
 
 		params.PgxPoolWait.Add(1)
 
-		// Create IP blocker
-		ipBlocker, err := NewIPBlocker(IPBlockingParams{Manager: nil})
-		if err != nil {
-			return nil, err
-		}
+		// Create IP blocker (memory-backed, no dependency on the manager)
+		ipBlocker := &ipBlocker{blocked: make(map[string]struct{})}
 
 		// Create network blocker
-		networkBlocker, err := NewSystemNetworkBlocker()
-		if err != nil {
-			return nil, err
-		}
+		networkBlocker := &systemNetworkBlocker{}
 
 		return &manager{
-			pool:          pool,
-			buffer:        make(map[protocol.ID]struct{}, 1000),
-			maxBufferSize: 1000,
-			maxFlushWait:  time.Minute * 5,
-			ipBlocker:     ipBlocker,
+			pool:           pool,
+			buffer:         make(map[protocol.ID]struct{}, 1000),
+			maxBufferSize:  1000,
+			maxFlushWait:   time.Minute * 5,
+			ipBlocker:      ipBlocker,
 			networkBlocker: networkBlocker,
 		}, nil
 	})

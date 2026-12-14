@@ -42,7 +42,7 @@ func (m *manager) CheckResources(ctx context.Context) error {
 	// For now, we'll just return success
 	// In a real implementation, this would check:
 	// - Memory usage
-	// - CPU usage  
+	// - CPU usage
 	// - Disk space
 	// - Database connection pool usage
 	// - Network connection counts
@@ -54,7 +54,7 @@ func (m *manager) StartResourceMonitoring(ctx context.Context) error {
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
 		defer ticker.Stop()
-		
+
 		for {
 			select {
 			case <-ctx.Done():
@@ -67,7 +67,7 @@ func (m *manager) StartResourceMonitoring(ctx context.Context) error {
 			}
 		}
 	}()
-	
+
 	return nil
 }
 
@@ -75,14 +75,14 @@ func (m *manager) checkAndAlert(ctx context.Context) error {
 	// Check resource usage and trigger alerts if needed
 	// This is where you'd implement actual checks for:
 	// - High memory usage
-	// - Low disk space  
+	// - Low disk space
 	// - High CPU load
 	// - Database connection pool exhaustion
 	// - Network issues
-	
+
 	// For demonstration, let's simulate a check
 	// In reality, this would query actual metrics
-	
+
 	return nil
 }
 
