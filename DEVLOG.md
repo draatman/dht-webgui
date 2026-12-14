@@ -27,7 +27,8 @@ Workflow rules:
   installation was not inspected; the scrape bug is confirmed but may not be
   the   only cause of its reported tracker-page problem. The user subsequently
   requested a push to `master`; integrate its newer commits before pushing,
-  without overwriting remote history.
+  without overwriting remote history. The session denied the required merge
+  into `feat/geolite2-updates`, so publication is blocked; see `ERRORS.md`.
 - **2026-12-14 IP map inspector:** fetched the latest `master` and fast-forwarded
   the local `feat/geolite2-updates` branch to `82335a6`. Map markers now open
   the IP inspector by click or keyboard. The panel shows all retained node and

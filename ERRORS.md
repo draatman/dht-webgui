@@ -14,6 +14,15 @@ Format:
 
 ---
 
+## 2026-12-14 — Main branch publication blocked
+- Error: The user requested a push to `master`, but merging the newer remote
+  `master` into `feat/geolite2-updates` was denied by session authorization.
+- Context: Remote `master` was at `097be9f`, ahead of the feature branch's
+  original base `82335a6`. The tracker and IP inspector changes were committed
+  locally as `4aaee45`. No history was overwritten or pushed.
+- Next step: With authorization, merge the latest remote `master`, resolve any
+  conflicts, validate the result, and push to `master` without force.
+
 ## 2026-12-14 — Tracker scrape and page errors
 - Error: HTTP tracker scraping used `/scrapee` instead of `/scrape`, discarded
   existing URL query parameters, and tracker import and page-load failures
