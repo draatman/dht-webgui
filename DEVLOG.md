@@ -12,6 +12,12 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 code review + fixes — complete:** staticcheck/vet/gofmt findings
+  from the review were fixed and pushed. The fixes went to a dedicated review
+  branch (`fix/code-review-fixes`, commit `97192a3`) for a second AI to check;
+  after sign-off the developer asked to push to the main branch, so it was
+  merged into `master` (`446d424`). See "Code review fixes" under Completed and
+  the "Modified Files" section for the full list.
 - **2026-12-14 tracker follow-up review:** fixed HTTP tracker announce peer
   parsing: compact peer strings are now decoded from bencode before their
   IPv4 records are read, dictionary-form peers are supported, and malformed
@@ -27,18 +33,10 @@ Workflow rules:
   tracker availability. Browser tests and the deployed installation have not
   been verified. This is a focused tracker review, not a full repository
   audit.
-- **Branch/publishing status:** the user requested changes remain on
-  `feat/geolite2-updates` for testing before merge. The separate latest-master
-  worktree was pushed to `master` at `8875cc4`, and the user confirmed pulling
-  it. This feature branch predates that commit, so these follow-up changes are
-  being committed and pushed to the feature branch only; do not force-push or
-  merge to `master` without a fresh request.
-- **2026-12-14 code review + fixes — complete:** staticcheck/vet/gofmt findings
-  from the review were fixed and pushed. The fixes went to a dedicated review
-  branch (`fix/code-review-fixes`, commit `97192a3`) for a second AI to check;
-  after sign-off the developer asked to push to the main branch, so it was
-  merged into `master` (`446d424`). See "Code review fixes" under Completed and
-  the "Modified Files" section for the full list.
+- **Branch/publishing status:** the tracker follow-up was first pushed to
+  `feat/geolite2-updates` for user testing, then explicitly requested for
+  `master`. It is committed as `63ca9b4` on top of latest `master` (`8875cc4`)
+  in a separate worktree; publish with a normal fast-forward only.
 - **2026-12-14 tracker-page investigation:** corrected HTTP scrape URL
   derivation (`/announce` previously became `/scrapee`) and preserved
   existing tracker query parameters. Tracker imports now count duplicates as
