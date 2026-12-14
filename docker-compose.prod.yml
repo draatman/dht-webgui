@@ -19,10 +19,10 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:3333:3333" # Web UI + REST/SSE API (SSH tunnel for remote access)
-      - "3334:3334/tcp"   # BitTorrent TCP
-      - "3334:3334/udp"   # BitTorrent UDP / DHT
-      - "6881:6881/tcp"   # DHT TCP (BEP 5)
-      - "6881:6881/udp"   # DHT UDP (BEP 5)
+      - "3334:3334/tcp" # BitTorrent TCP
+      - "3334:3334/udp" # BitTorrent UDP / DHT
+      - "6881:6881/tcp" # DHT TCP (BEP 5)
+      - "6881:6881/udp" # DHT UDP (BEP 5)
     environment:
       - POSTGRES_HOST=postgres
       - POSTGRES_PORT=5432

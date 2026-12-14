@@ -8,37 +8,73 @@
     <section class="pane">
       <header>
         <h2>Trackers</h2>
-        <button type="button" (click)="refresh()" [disabled]="trackersLoading">Refresh</button>
+        <button type="button" (click)="refresh()" [disabled]="trackersLoading">
+          Refresh
+        </button>
         @if (stats) {
           <div class="stats">
-            <span><b>{{ stats.total }}</b> total</span>
-            <span><b>{{ stats.enabled }}</b> enabled</span>
-            <span><b>{{ stats.healthy }}</b> healthy</span>
-            <span class="err"><b>{{ stats.withErrors }}</b> errors</span>
+            <span
+              ><b>{{ stats.total }}</b> total</span
+            >
+            <span
+              ><b>{{ stats.enabled }}</b> enabled</span
+            >
+            <span
+              ><b>{{ stats.healthy }}</b> healthy</span
+            >
+            <span class="err"
+              ><b>{{ stats.withErrors }}</b> errors</span
+            >
             <span>{{ stats.scrapesLastHour | number }} scrapes/h</span>
           </div>
         }
       </header>
-      @if (trackersError) { <p class="hint">{{ trackersError }}</p> }
-      @if (statsError) { <p class="hint">{{ statsError }}</p> }
+      @if (trackersError) {
+        <p class="hint">{{ trackersError }}</p>
+      }
+      @if (statsError) {
+        <p class="hint">{{ statsError }}</p>
+      }
 
       <div class="add-form">
-        <input placeholder="udp://tracker.example:1337/announce" [(ngModel)]="newTrackerUrl" (keyup.enter)="addTracker()" />
-        <input class="label" placeholder="Label (optional)" [(ngModel)]="newTrackerLabel" />
+        <input
+          placeholder="udp://tracker.example:1337/announce"
+          [(ngModel)]="newTrackerUrl"
+          (keyup.enter)="addTracker()"
+        />
+        <input
+          class="label"
+          placeholder="Label (optional)"
+          [(ngModel)]="newTrackerLabel"
+        />
         <button class="primary" (click)="addTracker()">Add</button>
       </div>
 
       <div class="bulk">
-        <textarea placeholder="Paste multiple tracker URLs (one per line)" [(ngModel)]="bulkText"></textarea>
+        <textarea
+          placeholder="Paste multiple tracker URLs (one per line)"
+          [(ngModel)]="bulkText"
+        ></textarea>
         <div class="bulk-actions">
           <button (click)="importBulk()">Import list</button>
-          <button (click)="importFromTorrents()">Import from .torrent files</button>
+          <button (click)="importFromTorrents()">
+            Import from .torrent files
+          </button>
         </div>
       </div>
 
       <div class="tracker-filters">
-        <input aria-label="Search trackers" placeholder="Search tracker URL or label" [(ngModel)]="trackerSearch" (ngModelChange)="filterTrackers()" />
-        <select aria-label="Filter trackers by status" [(ngModel)]="trackerFilter" (ngModelChange)="filterTrackers()">
+        <input
+          aria-label="Search trackers"
+          placeholder="Search tracker URL or label"
+          [(ngModel)]="trackerSearch"
+          (ngModelChange)="filterTrackers()"
+        />
+        <select
+          aria-label="Filter trackers by status"
+          [(ngModel)]="trackerFilter"
+          (ngModelChange)="filterTrackers()"
+        >
           <option value="all">All trackers</option>
           <option value="enabled">Enabled</option>
           <option value="disabled">Disabled</option>
@@ -60,13 +96,21 @@
           <div class="row {{ t.healthy ? 'ok' : 'bad' }}">
             <span class="url" [title]="t.url">
               {{ t.label || t.url }}
-              @if (t.lastError) { <small class="tracker-error">{{ t.lastError }}</small> }
-              @else if (!t.lastScrapedAt) { <small>Not scraped yet</small> }
-              @else { <small>Last scraped {{ t.lastScrapedAt | date:"medium" }}</small> }
+              @if (t.lastError) {
+                <small class="tracker-error">{{ t.lastError }}</small>
+              } @else if (!t.lastScrapedAt) {
+                <small>Not scraped yet</small>
+              } @else {
+                <small
+                  >Last scraped {{ t.lastScrapedAt | date: "medium" }}</small
+                >
+              }
             </span>
             <span class="scheme">{{ t.scheme }}</span>
             <span>
-              <button class="pill {{ t.status }}" (click)="toggle(t)">{{ t.status }}</button>
+              <button class="pill {{ t.status }}" (click)="toggle(t)">
+                {{ t.status }}
+              </button>
             </span>
             <span class="counts">{{ t.scrapeCount }}</span>
             <span class="origin">{{ t.origin }}</span>
@@ -76,7 +120,13 @@
           </div>
         } @empty {
           @if (!trackersLoading && !trackersError) {
-            <p class="empty">{{ trackers.length ? "No trackers match these filters." : "No trackers configured yet." }}</p>
+            <p class="empty">
+              {{
+                trackers.length
+                  ? "No trackers match these filters."
+                  : "No trackers configured yet."
+              }}
+            </p>
           }
         }
       </div>
@@ -89,16 +139,32 @@
         <button (click)="reloadGeoip()">Reload now</button>
       </header>
       @if (geoipError) {
-        <p class="hint">{{ geoipError }} <button type="button" (click)="loadGeoip()">Retry</button></p>
+        <p class="hint">
+          {{ geoipError }}
+          <button type="button" (click)="loadGeoip()">Retry</button>
+        </p>
       }
 
       @if (geoip) {
-        <p class="dir">Directory: <span class="mono">{{ geoip.directory }}</span></p>
+        <p class="dir">
+          Directory: <span class="mono">{{ geoip.directory }}</span>
+        </p>
         <div class="status-chips">
-          <span class="chip" [class.on]="geoip.cityReady">City {{ geoip.cityReady ? "ready" : "missing" }}</span>
-          <span class="chip" [class.on]="geoip.asnReady">ASN {{ geoip.asnReady ? "ready" : "missing" }}</span>
-          <span class="chip" [class.on]="geoip.countryReady">Country {{ geoip.countryReady ? "ready" : "missing" }}</span>
-          <span class="chip">Cache {{ geoip.cacheSize | number }} ({{ geoip.cacheHits | number }} hits)</span>
+          <span class="chip" [class.on]="geoip.cityReady"
+            >City {{ geoip.cityReady ? "ready" : "missing" }}</span
+          >
+          <span class="chip" [class.on]="geoip.asnReady"
+            >ASN {{ geoip.asnReady ? "ready" : "missing" }}</span
+          >
+          <span class="chip" [class.on]="geoip.countryReady"
+            >Country {{ geoip.countryReady ? "ready" : "missing" }}</span
+          >
+          <span class="chip"
+            >Cache {{ geoip.cacheSize | number }} ({{
+              geoip.cacheHits | number
+            }}
+            hits)</span
+          >
           @if (geoip.lastError) {
             <span class="chip err">{{ geoip.lastError }}</span>
           }
@@ -111,14 +177,22 @@
               @if (geoipFile("city"); as f) {
                 @if (f.found) {
                   <span class="mono">{{ f.name }}</span>
-                  <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                  <small
+                    >{{ f.networks | number }} networks · built
+                    {{ formatEpoch(f.buildTime) }} ·
+                    {{ formatBytes(f.sizeBytes) }}</small
+                  >
                 } @else {
                   <small class="warn">Not loaded</small>
                 }
               }
             </p>
             <label class="upload">
-              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('city', $event)" />
+              <input
+                type="file"
+                accept=".mmdb,.zip"
+                (change)="onFileSelected('city', $event)"
+              />
               Select City MMDB or GeoLite2-City ZIP
             </label>
           </div>
@@ -129,14 +203,22 @@
               @if (geoipFile("asn"); as f) {
                 @if (f.found) {
                   <span class="mono">{{ f.name }}</span>
-                  <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                  <small
+                    >{{ f.networks | number }} networks · built
+                    {{ formatEpoch(f.buildTime) }} ·
+                    {{ formatBytes(f.sizeBytes) }}</small
+                  >
                 } @else if (!geoipError) {
                   <small class="warn">Not loaded</small>
                 }
               }
             </p>
             <label class="upload">
-              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('asn', $event)" />
+              <input
+                type="file"
+                accept=".mmdb,.zip"
+                (change)="onFileSelected('asn', $event)"
+              />
               Select ASN MMDB or GeoLite2-ASN ZIP
             </label>
           </div>
@@ -146,14 +228,23 @@
               @if (geoipFile("country"); as f) {
                 @if (f.found) {
                   <span class="mono">{{ f.name }}</span>
-                  <small>built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
+                  <small
+                    >built {{ formatEpoch(f.buildTime) }} ·
+                    {{ formatBytes(f.sizeBytes) }}</small
+                  >
                 } @else {
-                  <small class="warn">Not loaded. Obtain GeoLite2 Country from MaxMind.</small>
+                  <small class="warn"
+                    >Not loaded. Obtain GeoLite2 Country from MaxMind.</small
+                  >
                 }
               }
             </p>
             <label class="upload">
-              <input type="file" accept=".mmdb,.zip" (change)="onFileSelected('country', $event)" />
+              <input
+                type="file"
+                accept=".mmdb,.zip"
+                (change)="onFileSelected('country', $event)"
+              />
               Select Country MMDB or GeoLite2-Country ZIP
             </label>
           </div>
@@ -167,10 +258,17 @@
       }
 
       <p class="note">
-        Files are also watched on disk in <span class="mono">./data/geoip/</span> and hot-reloaded automatically.
-        ZIP uploads support stored or deflate compression; extract LZMA ZIPs first and upload the MMDB.
-        This product includes GeoLite Data created by MaxMind, available from
-        <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a>.
+        Files are also watched on disk in
+        <span class="mono">./data/geoip/</span> and hot-reloaded automatically.
+        ZIP uploads support stored or deflate compression; extract LZMA ZIPs
+        first and upload the MMDB. This product includes GeoLite Data created by
+        MaxMind, available from
+        <a
+          href="https://www.maxmind.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >https://www.maxmind.com</a
+        >.
       </p>
     </section>
   </div>

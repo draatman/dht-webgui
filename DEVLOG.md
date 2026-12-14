@@ -3,6 +3,7 @@
 Single source of truth for resuming work. Read this file, then `ERRORS.md`.
 
 Workflow rules:
+
 - Keep the five sections below current at all times.
 - Commit and push at least every 2 hours and after every working milestone.
 - Never commit large/binary artefacts: MaxMind/DB-IP `.mmdb`, saved `.torrent`
@@ -113,7 +114,7 @@ Workflow rules:
   directly under its read lock, avoiding a full-history copy for small results.
   Regression tests cover an out-of-order timestamp, the inclusive cutoff,
   result limits and ring wraparound. `go test -race ./internal/events/...
-  ./internal/api/...` and `go test ./...` passed. The separate unbounded
+./internal/api/...` and `go test ./...` passed. The separate unbounded
   distinct-infohash map was subsequently replaced by bounded estimates.
 - **Review in progress:** after authorization, Go formatting, the full Go
   suite, and focused API/event/tracker/HTTP race tests passed. PostgreSQL and
@@ -239,7 +240,9 @@ Workflow rules:
 - **Overall progress:** backend + Web UI + Docker done; deployment/verification complete.
 
 ### Live verification (session 3)
+
 Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
+
 - DHT crawler **live**: 435 routing nodes, ~21 UDP qps, ~588 infohashes/min, real BEP 9
   metadata fetches (47 successes / 526 attempts).
 - Real torrents discovered and persisted with names/sizes/file counts.
@@ -253,28 +256,29 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 
 ## Completed
 
-| # | Milestone | Status |
-|---|-----------|--------|
-| 1 | Baseline branch + docs + `.gitignore` (mmdb/torrent/volumes) | ✅ done |
-| 2 | `internal/geoip`: offline MMDB loader (City/Country/ASN+ISP), LRU cache, hot-reload watcher, atomic upload, unit tests | ✅ done |
-| 3 | `internal/events`: Bus + ring buffers, per-IP 1m/1h/24h stats, crawl metrics, SSE fan-out | ✅ done |
-| 4 | Instrument DHT responder/client, BEP 9 requester, crawler k-table metrics | ✅ done |
-| 5 | `internal/tracker`: BEP 15 UDP + BEP 3/48 HTTP scrape/announce, trackers migration, CRUD, periodic loop | ✅ done |
-| 6 | `internal/api`: REST + SSE (connections, logs, stats, IP inspector, geoip status/reload/upload, torrent search/detail/files, trackers CRUD/scrape/peers) | ✅ done |
-| 7 | Web UI Tab `Map & Connections`: SVG world map (offline TopoJSON), pulsing pins, animated arcs, event colours, split/resizable ticker, Honeypot IP Inspector drawer | ✅ done |
-| 8 | Web UI Tab `Search & Filters`: search table, regex/include/exclude, size/file/source filters, file-tree drawer, saved Channels | ✅ done |
-| 9 | Web UI Tab `Live Log`: stream, pause/resume, filters, metrics, NDJSON export | ✅ done |
-| 10 | Web UI Tab `Trackers & GeoIP`: tracker CRUD + bulk import + `.mmdb` uploader/status | ✅ done |
-| 11 | Dockerfile (Node→Go→Alpine multi-stage) + `docker-compose.prod.yml` (`data/geoip` mount) | ✅ done |
-| 12 | Live end-to-end verification on real PostgreSQL | ✅ done |
-| 13 | **Automatic alerts and resource dashboards** | ✅ done (stub wiring; fire wall/iptables still no-op) |
-| 14 | **PeerBlock-compatible IP blocking (in-memory)** | ✅ done |
-| 15 | **Docker Compose upgrade/rollback procedures** | ⚠️ scripts shipped, not yet validated against real data |
-| 16 | **Code review fixes** (staticcheck/vet/gofmt + alert path) | ✅ done — see below |
+| #   | Milestone                                                                                                                                                          | Status                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| 1   | Baseline branch + docs + `.gitignore` (mmdb/torrent/volumes)                                                                                                       | ✅ done                                                 |
+| 2   | `internal/geoip`: offline MMDB loader (City/Country/ASN+ISP), LRU cache, hot-reload watcher, atomic upload, unit tests                                             | ✅ done                                                 |
+| 3   | `internal/events`: Bus + ring buffers, per-IP 1m/1h/24h stats, crawl metrics, SSE fan-out                                                                          | ✅ done                                                 |
+| 4   | Instrument DHT responder/client, BEP 9 requester, crawler k-table metrics                                                                                          | ✅ done                                                 |
+| 5   | `internal/tracker`: BEP 15 UDP + BEP 3/48 HTTP scrape/announce, trackers migration, CRUD, periodic loop                                                            | ✅ done                                                 |
+| 6   | `internal/api`: REST + SSE (connections, logs, stats, IP inspector, geoip status/reload/upload, torrent search/detail/files, trackers CRUD/scrape/peers)           | ✅ done                                                 |
+| 7   | Web UI Tab `Map & Connections`: SVG world map (offline TopoJSON), pulsing pins, animated arcs, event colours, split/resizable ticker, Honeypot IP Inspector drawer | ✅ done                                                 |
+| 8   | Web UI Tab `Search & Filters`: search table, regex/include/exclude, size/file/source filters, file-tree drawer, saved Channels                                     | ✅ done                                                 |
+| 9   | Web UI Tab `Live Log`: stream, pause/resume, filters, metrics, NDJSON export                                                                                       | ✅ done                                                 |
+| 10  | Web UI Tab `Trackers & GeoIP`: tracker CRUD + bulk import + `.mmdb` uploader/status                                                                                | ✅ done                                                 |
+| 11  | Dockerfile (Node→Go→Alpine multi-stage) + `docker-compose.prod.yml` (`data/geoip` mount)                                                                           | ✅ done                                                 |
+| 12  | Live end-to-end verification on real PostgreSQL                                                                                                                    | ✅ done                                                 |
+| 13  | **Automatic alerts and resource dashboards**                                                                                                                       | ✅ done (stub wiring; fire wall/iptables still no-op)   |
+| 14  | **PeerBlock-compatible IP blocking (in-memory)**                                                                                                                   | ✅ done                                                 |
+| 15  | **Docker Compose upgrade/rollback procedures**                                                                                                                     | ⚠️ scripts shipped, not yet validated against real data |
+| 16  | **Code review fixes** (staticcheck/vet/gofmt + alert path)                                                                                                         | ✅ done — see below                                     |
 
 ## Modified Files
 
 ### New Go packages
+
 - `internal/alerts/*` (alerts.go, alertsfx/module.go) — alert dispatch via the
   send-alert.sh helper (Discord/Telegram/sendmail)
 - `internal/monitoring/*` (monitoring.go, monitoringfx/module.go) — periodic
@@ -286,6 +290,7 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 - `internal/blocking/blocking_test.go` — IP/network blocker tests
 
 ### Modified Go files (2026-12-14 build fix)
+
 - `internal/app/appfx/module.go` (register `blockcmd`, `monitorcmd`, alerts,
   monitoring)
 - `internal/blocking/factory.go` (restore `lazy.Lazy[Manager]`, construct
@@ -295,12 +300,14 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 - `internal/app/cmd/blockcmd/module.go`, `internal/app/cmd/monitorcmd/module.go`
 
 ### Web UI
-- `webui/src/app/inspector/*` (models, api service, connections, torrents, live-log, trackers-geoip, ip-inspector, map/*)
+
+- `webui/src/app/inspector/*` (models, api service, connections, torrents, live-log, trackers-geoip, ip-inspector, map/\*)
 - `webui/src/assets/map/world-110m.json` (world-atlas TopoJSON, ships offline)
 - `webui/src/app/app.routes.ts` (new tabs), `webui/src/app/layout/layout.component.html` (top nav)
 - `webui/angular.json` (emit `src/assets`)
 
 ### Code review fixes (2026-12-14)
+
 - Fix ineffective `break` statements inside `select` (staticcheck SA4011):
   - `internal/database/postgres/postgres.go` — `waitForPing` now uses a labeled
     `retryLoop` and breaks out on context cancellation instead of spinning.
@@ -323,6 +330,7 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
   (`/dev`, `/gen`, `/genmmdb`).
 
 ### Infra / docs
+
 - `Dockerfile` (multi-stage incl. Angular build), `docker-compose.prod.yml`
 - `DEVLOG.md`, `ERRORS.md`, `data/geoip/README.md`, `.gitignore`
 
@@ -380,6 +388,3 @@ Ran `worker run --keys=http_server --keys=dht_crawler` against local Postgres:
 Notes: the earlier "403 Permission denied" was because `origin` still pointed at the upstream
 `bitmagnet-io/bitmagnet` org repo (you can't push there). Renaming it to `upstream` and pointing
 `origin` at `draatman/dht-webgui` fixed it — the push then succeeded.
-
-
-

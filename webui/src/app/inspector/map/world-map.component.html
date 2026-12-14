@@ -30,17 +30,24 @@
     <!-- Animated connection arcs -->
     <g class="arcs">
       @for (arc of arcs; track trackArc($index, arc)) {
-        <path
-          class="arc {{ eventClass(arc.event) }}"
-          [attr.d]="arcPath(arc)"
-        />
+        <path class="arc {{ eventClass(arc.event) }}" [attr.d]="arcPath(arc)" />
       }
     </g>
 
     <!-- Server marker -->
     <g class="server">
-      <circle [attr.cx]="serverPos()[0]" [attr.cy]="serverPos()[1]" r="14" class="server-glow" />
-      <circle [attr.cx]="serverPos()[0]" [attr.cy]="serverPos()[1]" r="3.5" class="server-dot" />
+      <circle
+        [attr.cx]="serverPos()[0]"
+        [attr.cy]="serverPos()[1]"
+        r="14"
+        class="server-glow"
+      />
+      <circle
+        [attr.cx]="serverPos()[0]"
+        [attr.cy]="serverPos()[1]"
+        r="3.5"
+        class="server-dot"
+      />
     </g>
 
     <!-- Pulsing peer markers -->
@@ -67,7 +74,9 @@
   @if (hover) {
     <div class="map-tooltip">
       <strong>{{ hover.ip }}</strong>
-      <span>{{ hover.city }}{{ hover.country ? ", " + hover.country : "" }}</span>
+      <span
+        >{{ hover.city }}{{ hover.country ? ", " + hover.country : "" }}</span
+      >
       <span class="ev">{{ hover.event }}</span>
     </div>
   }

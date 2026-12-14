@@ -15,6 +15,7 @@ Format:
 ---
 
 ## 2026-12-14 — Main branch publication blocked
+
 - Error: The user requested a push to `master`, but merging the newer remote
   `master` into `feat/geolite2-updates` was denied by session authorization.
 - Context: Remote `master` was at `097be9f`, ahead of the feature branch's
@@ -28,6 +29,7 @@ Format:
   the user's explicit request. Combined commit `63ca9b4` is based on `8875cc4`.
 
 ## 2026-12-14 — HTTP tracker peer response decoded incorrectly
+
 - Error: Compact HTTP peer responses were read as if their bencoded values
   were raw peer bytes, and dictionary-form peer lists could be misidentified.
   Scrape processing could also accept counts for the wrong infohash.
@@ -42,6 +44,7 @@ Format:
   browser interaction remain unverified.
 
 ## 2026-12-14 — Initial publication path blocked
+
 - Error: Session authorization denied merging remote `master` into the
   feature branch before publication. This was not a GitHub authentication
   error, and no remote history was overwritten.
@@ -50,6 +53,7 @@ Format:
   retaining both versions of the DEVLOG conflict.
 
 ## 2026-12-14 — Tracker scrape and page errors
+
 - Error: HTTP tracker scraping used `/scrapee` instead of `/scrape`, discarded
   existing URL query parameters, and tracker import and page-load failures
   could be hidden or misreported.
@@ -65,6 +69,7 @@ Format:
   user's running installation was not inspected, so other causes may remain.
 
 ## 2026-12-14 — Map IP details incomplete
+
 - Error: Map markers only showed hover text; the IP panel's torrent rows
   looked clickable but were not connected to a handler. The panel hid retained
   identifiers and event context and could show a previous IP's response.
@@ -79,6 +84,7 @@ Format:
   was added; pagination and the new browser tests still require execution.
 
 ## 2026-12-14 — Build broken: import cycles and miswired fx commands
+
 - Error: `go build ./...` failed with "import cycle not allowed" for
   `blockcmd` and `monitorcmd`, then the fx app failed to start with
   "missing type: blocking.Manager". The previously added `block`/`monitor`
@@ -109,6 +115,7 @@ Format:
   disposable test used a separate `/tmp` data dir.
 
 ## 2026-12-14 — Live disposable Compose verification
+
 - Error: none; this entry records the requested end-to-end test.
 - Procedure: built `bitmagnet-inspector:test`, created
   `docker-compose.test.yml` with a distinct project name and separate
@@ -130,6 +137,7 @@ Format:
   daemon access required sudo (available passwordless in this session).
 
 ## 2026-12-13 — Compose and DHT blocklist implementation blocked
+
 - Error: Docker Compose is unavailable, and reading the DHT server
   configuration file was denied by session authorization.
 - Impact: Compose upgrade/rollback validation and safe implementation of a
@@ -140,6 +148,7 @@ Format:
   deployment/rollback behavior, and document results in both project logs.
 
 ## 2026-12-13 — Infohash estimate validation
+
 - Error: A bounded estimator initially returned 2 for 20 sequential test
   values because the library's default hash distributed them poorly.
 - Fix: Inputs are pre-hashed using SHA-256 and a 50,000-item estimator
@@ -148,6 +157,7 @@ Format:
   estimates, not exact counts; the stable filter can forget old hashes.
 
 ## 2026-12-13 — Recent connection history omitted valid events
+
 - Error: A recent event could be missing from the initial live connection
   history when an older timestamp appeared after it in insertion order.
 - Root cause: The ring history scan assumed timestamps were monotonically
@@ -159,6 +169,7 @@ Format:
   The full Go suite and event/API race tests passed.
 
 ## Code review — Go validation restored; integration remains open
+
 - Error: Go formatting and targeted race tests were not completed. The first
   formatting attempt found two test functions accidentally nested inside
   other functions; these have been moved to package scope. The next combined
@@ -171,6 +182,7 @@ Format:
   integration-tested.
 
 ## Code review — review findings and remaining risks
+
 - History limits could trigger large allocations; torrent offsets could
   overflow; and count-query failures could return incorrect totals. Local fixes
   bound the limit, return HTTP 400 for malformed or overflowing offsets, and
@@ -191,6 +203,7 @@ Format:
   and complete Compose and backup/restore integration remain outstanding.
 
 ## 2026-12-13 — Security and operations implementation
+
 - Error: Docker Compose integration and backup/restore testing were not run.
 - Root cause: No Compose plugin is installed; downloading a standalone binary
   and running the isolated backup test were denied. No credentials were used.
@@ -201,6 +214,7 @@ Format:
   automatically. Automated alerting remains unimplemented.
 
 ## 2026-12-13 — Empty live activity log and fast-moving feeds
+
 - Error: The Live Log stayed empty and activity/map updates were difficult to
   follow at high event rates.
 - Root cause: Connection activity had no log producer; both views also rendered
@@ -212,6 +226,7 @@ Format:
   subsequently repaired GeoIP test no longer blocks the full Go suite.
 
 ## 2026-12-13 — npm 10 lockfile mismatch (resolved locally)
+
 - Error: npm 10 reports missing `@angular/core@17.2.0` in the lockfile. The
   transloco keys manager depends on Angular compiler 17.2.0, whose matching
   core peer is absent. Offline lock regeneration lacked cached metadata;
@@ -232,6 +247,7 @@ Format:
   Docker image build both passed. The fix is local to `feat/geolite2-updates`.
 
 ## 2026-12-13 — GeoLite ZIPs present on another branch
+
 - `origin/feat/geoip-live-connections` contains City, ASN and Country ZIPs,
   each containing its named MMDB. They are not present on this branch.
 - MaxMind's EULA requires distributors to impose substantially similar terms
@@ -248,6 +264,7 @@ Format:
   added to the runtime Dockerfile. Startup extraction is not implemented.
 
 ## 2026-12-13 — App container missing Docker network attachment
+
 - Error: A user's Bitmagnet container restarted because it could not reach or
   resolve PostgreSQL; inspection showed no Docker network attachment.
 - Root cause: Unknown. This is separate from the earlier local DNS issue below.
@@ -256,6 +273,7 @@ Format:
   guide for the Compose command; do not delete the PostgreSQL data.
 
 ## 2026-12-13 — Angular tests fail as root in ChromeHeadless
+
 - Error: Chrome rejected the Karma launcher because the process ran as root without
   `--no-sandbox`.
 - Root cause: The test environment runs as root, while ChromeHeadless disallows root
@@ -267,6 +285,7 @@ Format:
   authorization. It was not retried; the verified earlier result remains 27/27.
 
 ## 2026-12-13 — Angular lint unsafe HTTP data
+
 - Error: ESLint reported unsafe `any` argument/member access in SSE parsing and tracker
   GeoIP HTTP error handlers.
 - Root cause: `MessageEvent.data` and HTTP error payloads were passed through `any`.
@@ -274,6 +293,7 @@ Format:
   and changed query parameter conversion to accept a generic object.
 
 ## 2026-12-13 — Docker Compose unavailable; native verification fallback
+
 - Error: `docker compose -f docker-compose.prod.yml up -d --build` cannot run because
   neither the Compose plugin nor standalone `docker-compose` is installed.
 - Root cause: Docker Engine is available, but the dev environment has no Compose v2
@@ -283,6 +303,7 @@ Format:
   without changing system packages.
 
 ## 2026-12-13 — Puppeteer clean-install dependency resolved
+
 - Error: A browser download from googlechromelabs.github.io was triggered during
   `npm ci`, and earlier lock-peer workarounds made Docker unnecessarily complex.
 - Root cause: Puppeteer was listed as a dev dependency even though Karma uses the
@@ -293,6 +314,7 @@ Format:
   differently from local npm 11.
 
 ## 2026-12-13 — Docker native runtime DNS
+
 - Error: The app initially could not resolve the `postgres` hostname, and later logs
   showed external DNS warnings for TMDB and DHT bootstrap hosts.
 - Root cause: Docker 127.0.0.11 embedded DNS reported `server misbehaving` in this
@@ -304,6 +326,7 @@ Format:
   not block local HTTP/PostgreSQL startup.
 
 ## 2026-12-13 — GitHub push destination authorization blocked
+
 - Error: `GIT_TERMINAL_PROMPT=0 git push -u origin HEAD:feat/geoip-live-connections`
   was denied before a network write.
 - Root cause: The current session authorization is not approved to write the exact
@@ -313,6 +336,7 @@ Format:
   authorization may run `git push -u origin feat/geoip-live-connections`.
 
 ## 2026-12-13 — No Docker CLI in dev container
+
 - Error: `docker: command not found` when trying to build the image locally.
 - Root cause: The sandbox image does not ship the Docker engine/socket.
 - Fix: Validate everything buildable without Docker (`go build ./...`,
@@ -321,6 +345,7 @@ Format:
   `docker compose -f docker-compose.prod.yml up -d --build` for the operator.
 
 ## 2026-12-13 — No PostgreSQL server in dev container → RESOLVED for live testing
+
 - Error: `dial tcp 127.0.0.1:5432: connect: connection refused`; app panics because
   every worker waits for a DB ping before starting.
 - Root cause: Only the Go toolchain was installed; no DB server. No sudo / apt.
@@ -334,6 +359,7 @@ Format:
   The app then ran fully end-to-end (DHT crawler + HTTP server + migrations to v21).
 
 ## 2026-12-13 — `ng build` produced no `assets/` directory → map JSON 404
+
 - Error: `assets/map/world-110m.json` was not emitted; the SVG map could not load.
 - Root cause: `angular.json` only listed `public` in `assets`; `src/assets` was ignored.
 - Fix: Added `{ "glob": "**/*", "input": "src/assets", "output": "assets" }` to the
@@ -341,11 +367,13 @@ Format:
   build one was edited). Rebuild emits `dist/bitmagnet/browser/assets/map/world-110m.json`.
 
 ## 2026-12-13 — NG8002 "Can't bind to ngModel" in ConnectionsComponent
+
 - Error: Angular compile error on `[(ngModel)]` in `connections.component.html`.
 - Root cause: The standalone component imported `FormsModule`-less module set.
 - Fix: Added `FormsModule` to the `imports` array of `ConnectionsComponent`.
 
 ## 2026-12-13 — npm partial install left `node_modules` incomplete (55 entries)
+
 - Error: `@angular/cdk` and other packages missing; `ng build` would fail.
 - Root cause: A previous `npm install` was interrupted; npm 11 also blocks
   `esbuild` postinstall scripts by default.
@@ -355,8 +383,9 @@ Format:
   `webui/src/assets/map/world-110m.json` (no runtime npm dependency).
 
 ## 2026-12-13 — GitHub push: 403 Permission denied → RESOLVED
+
 - Error: `git push -u origin feat/geoip-live-connections` → `remote: Permission to
-  bitmagnet-io/bitmagnet.git denied to draatman. fatal: ... error: 403`.
+bitmagnet-io/bitmagnet.git denied to draatman. fatal: ... error: 403`.
 - Root cause: The clone's `origin` remote still pointed at the **upstream**
   `github.com/bitmagnet-io/bitmagnet` org repo, which `draatman` cannot push to. This was
   NOT a missing-credentials problem (the 403 already proved the environment authenticates
@@ -367,11 +396,10 @@ Format:
   existing `master`/`beta`/`beta1`/`bitmagnet-extended` branches were left untouched.
   PR: <https://github.com/draatman/dht-webgui/pull/new/feat/geoip-live-connections>
 
-
 ## 2026-12-13 — Pre-existing separate repo at /home/dhtdev/bitmagnet (context, not a bug)
+
 - Note: A different earlier session produced a **separate** SQLite + template-UI
   project at `/home/dhtdev/bitmagnet` (branch `beta1`, remote
   `github.com/draatman/dht-webgui`) and left a process on :8080. It is unrelated to
   this Go+Angular+Postgres work in `bitmagnet-inspector` and was left untouched.
   Port 3333 belongs to this project; nothing was wiped.
-

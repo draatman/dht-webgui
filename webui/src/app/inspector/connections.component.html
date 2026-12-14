@@ -44,7 +44,11 @@
     <!-- Map + inspector -->
     <div class="map-row">
       <div class="map-wrap">
-        <app-world-map [connections]="filtered" [colorMode]="colorMode" (ipSelected)="selectIP($event)" />
+        <app-world-map
+          [connections]="filtered"
+          [colorMode]="colorMode"
+          (ipSelected)="selectIP($event)"
+        />
         <div class="map-controls">
           <button (click)="togglePause()">
             {{ paused ? "Resume" : "Pause" }}
