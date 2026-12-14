@@ -8,6 +8,7 @@
     <section class="pane">
       <header>
         <h2>Trackers</h2>
+        <button type="button" (click)="refresh()" [disabled]="trackersLoading">Refresh</button>
         @if (stats) {
           <div class="stats">
             <span><b>{{ stats.total }}</b> total</span>
@@ -18,6 +19,8 @@
           </div>
         }
       </header>
+      @if (trackersError) { <p class="hint">{{ trackersError }}</p> }
+      @if (statsError) { <p class="hint">{{ statsError }}</p> }
 
       <div class="add-form">
         <input placeholder="udp://tracker.example:1337/announce" [(ngModel)]="newTrackerUrl" (keyup.enter)="addTracker()" />
@@ -44,7 +47,11 @@
         </div>
         @for (t of trackers; track trackById($index, t)) {
           <div class="row {{ t.healthy ? 'ok' : 'bad' }}">
-            <span class="url" [title]="t.url">{{ t.label || t.url }}</span>
+            <span class="url" [title]="t.url">
+              {{ t.label || t.url }}
+              @if (t.lastError) { <small class="tracker-error">{{ t.lastError }}</small> }
+              @else if (!t.lastScrapedAt) { <small>Not scraped yet</small> }
+            </span>
             <span class="scheme">{{ t.scheme }}</span>
             <span>
               <button class="pill {{ t.status }}" (click)="toggle(t)">{{ t.status }}</button>
@@ -56,7 +63,9 @@
             </span>
           </div>
         } @empty {
-          <p class="empty">No trackers configured yet.</p>
+          @if (!trackersLoading && !trackersError) {
+            <p class="empty">No trackers configured yet.</p>
+          }
         }
       </div>
     </section>
@@ -67,6 +76,9 @@
         <h2>GeoIP Databases</h2>
         <button (click)="reloadGeoip()">Reload now</button>
       </header>
+      @if (geoipError) {
+        <p class="hint">{{ geoipError }} <button type="button" (click)="loadGeoip()">Retry</button></p>
+      }
 
       @if (geoip) {
         <p class="dir">Directory: <span class="mono">{{ geoip.directory }}</span></p>
@@ -106,7 +118,7 @@
                 @if (f.found) {
                   <span class="mono">{{ f.name }}</span>
                   <small>{{ f.networks | number }} networks · built {{ formatEpoch(f.buildTime) }} · {{ formatBytes(f.sizeBytes) }}</small>
-                } @else {
+                } @else if (!geoipError) {
                   <small class="warn">Not loaded</small>
                 }
               }

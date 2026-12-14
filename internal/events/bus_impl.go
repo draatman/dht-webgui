@@ -137,6 +137,12 @@ func (b *bus) ConnectionsSince(cutoffMs int64, limit int) []Connection {
 	return b.connRing.windowSince(cutoffMs, func(c Connection) int64 { return c.Time }, limit)
 }
 
+func (b *bus) ConnectionsForIP(ip string, before uint64, limit int) ([]Connection, bool) {
+	return b.connRing.pageBefore(limit, before == 0,
+		func(c Connection) bool { return c.IP == ip },
+		func(c Connection) bool { return c.IP == ip && c.ID == before })
+}
+
 // Logs returns up to limit recent log entries, newest first.
 func (b *bus) Logs(limit int) []LogEntry {
 	return b.logRing.snapshot(limit)

@@ -3,7 +3,7 @@
     class="world"
     viewBox="0 0 1000 500"
     preserveAspectRatio="xMidYMid meet"
-    role="img"
+    role="group"
     aria-label="Live world map of DHT and tracker peers"
   >
     <defs>
@@ -51,6 +51,12 @@
           [attr.cx]="p.x"
           [attr.cy]="p.y"
           r="2.4"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'Inspect ' + p.ip"
+          (click)="ipSelected.emit(p.ip)"
+          (keydown.enter)="ipSelected.emit(p.ip)"
+          (keydown.space)="$event.preventDefault(); ipSelected.emit(p.ip)"
           (mouseenter)="onEnter(p)"
           (mouseleave)="onLeave()"
         />

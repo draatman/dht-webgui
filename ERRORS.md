@@ -14,6 +14,35 @@ Format:
 
 ---
 
+## 2026-12-14 — Tracker scrape and page errors
+- Error: HTTP tracker scraping used `/scrapee` instead of `/scrape`, discarded
+  existing URL query parameters, and tracker import and page-load failures
+  could be hidden or misreported.
+- Root cause: The announce-path replacement used the wrong substring offset;
+  scrape URL construction replaced the query; imports treated database errors
+  and duplicate URLs as successful or skipped results without distinction.
+- Fix: Correct the path, preserve query parameters, count duplicates and return
+  database errors. Show tracker/GeoIP load and action failures, offer refresh
+  and retry, and show each tracker's last error.
+- Verification: `go test -race ./internal/tracker/...`, frontend lint, embedded
+  build and test TypeScript compilation passed. The frontend browser tests
+  were not run because authorization for the test server was denied. The
+  user's running installation was not inspected, so other causes may remain.
+
+## 2026-12-14 — Map IP details incomplete
+- Error: Map markers only showed hover text; the IP panel's torrent rows
+  looked clickable but were not connected to a handler. The panel hid retained
+  identifiers and event context and could show a previous IP's response.
+- Fix: Wire map clicks and keyboard activation to the inspector, cancel stale
+  requests, show retained event details and torrent metadata with cursor
+  pagination, and remove the nonfunctional torrent click. Surface torrent
+  metadata lookup failures and expired history cursors.
+- Limitations: An observed torrent association does not establish seeding,
+  and history is bounded and in-memory. Authorization denied the external
+  Karma test server, the synthetic UI server, the combined Go test rerun, and
+  a later formatting command. Targeted Go race tests passed before pagination
+  was added; pagination and the new browser tests still require execution.
+
 ## 2026-12-14 — Build broken: import cycles and miswired fx commands
 - Error: `go build ./...` failed with "import cycle not allowed" for
   `blockcmd` and `monitorcmd`, then the fx app failed to start with

@@ -95,6 +95,9 @@ export interface IPInspection {
   stats: IPStats;
   geo?: Geo;
   torrents: TorrentRef[];
+  connections: Connection[];
+  nextBefore?: number;
+  torrentWarning?: string;
 }
 
 export interface GeoipFileInfo {

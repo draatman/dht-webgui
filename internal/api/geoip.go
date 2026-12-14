@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/events"
@@ -143,6 +144,15 @@ func geoipZipEntry(f multipart.File, size int64, role string) (io.ReadCloser, er
 // getIP returns the full Honeypot-style inspector payload for one IP.
 func (h *handlers) getIP(c *gin.Context) {
 	ip := strings.TrimSpace(c.Param("ip"))
+	var before uint64
+	if raw := c.Query("before"); raw != "" {
+		value, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil || value == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid history cursor"})
+			return
+		}
+		before = value
+	}
 
 	stats, ok := h.events.IPStats(ip)
 	if !ok {
@@ -161,17 +171,76 @@ func (h *handlers) getIP(c *gin.Context) {
 		}
 	}
 
-	// Resolve torrent names for associated infohashes.
-	refs := make([]events.TorrentRef, 0, len(stats.InfoHashes))
-	for _, ih := range stats.InfoHashes {
+	// Include hashes still present in the global history, even if they have
+	// aged out of the per-IP summary.
+	connections, found := h.events.ConnectionsForIP(ip, before, 201)
+	if !found {
+		c.JSON(http.StatusGone, gin.H{"error": "history cursor expired; reload the inspector"})
+		return
+	}
+	if len(connections) > 200 {
+		connections = connections[:200]
+		payload["nextBefore"] = connections[len(connections)-1].ID
+	}
+	hashes := append([]string{}, stats.InfoHashes...)
+	seen := make(map[string]bool, len(hashes))
+	for _, hash := range hashes {
+		seen[hash] = true
+	}
+	for _, conn := range connections {
+		if conn.InfoHash != "" && !seen[conn.InfoHash] {
+			hashes = append(hashes, conn.InfoHash)
+			seen[conn.InfoHash] = true
+		}
+	}
+
+	refs := make([]events.TorrentRef, 0, len(hashes))
+	var missing [][]byte
+	for _, ih := range hashes {
 		if ref, found := h.events.TorrentRef(ih); found {
 			refs = append(refs, ref)
 		} else {
 			refs = append(refs, events.TorrentRef{InfoHash: ih})
+			if raw, err := decodeHex(ih); err == nil {
+				missing = append(missing, raw)
+			}
 		}
 	}
 
+	if len(missing) > 0 {
+		db, err := h.db.Get()
+		if err == nil {
+			var rows []struct {
+				Hash       string
+				Name       string
+				Size       int64
+				FilesCount *int
+			}
+			err = db.Raw(`select encode(info_hash, 'hex') as hash, name, size, files_count
+from torrents where info_hash in ?`, missing).Scan(&rows).Error
+			if err == nil {
+				byHash := make(map[string]events.TorrentRef, len(rows))
+				for _, row := range rows {
+					files := 0
+					if row.FilesCount != nil {
+						files = *row.FilesCount
+					}
+					byHash[row.Hash] = events.TorrentRef{InfoHash: row.Hash, Name: row.Name, Size: uint64(row.Size), Files: files}
+				}
+				for i, ref := range refs {
+					if found, ok := byHash[strings.ToLower(ref.InfoHash)]; ok {
+						refs[i] = found
+					}
+				}
+			}
+		}
+		if err != nil {
+			h.logger.Warnf("loading torrent details for IP inspector: %v", err)
+			payload["torrentWarning"] = "Some torrent details could not be loaded."
+		}
+	}
 	payload["torrents"] = refs
+	payload["connections"] = connections
 
 	// Resolve reverse DNS asynchronously and cache it on the bus.
 	if stats.ReverseDNS == "" {

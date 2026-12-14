@@ -2,6 +2,7 @@ package tracker
 
 import (
 	"errors"
+	"net/url"
 	"testing"
 
 	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
@@ -13,6 +14,23 @@ func TestPersistScrapeReturnsDatabaseFailure(t *testing.T) {
 	m := &manager{db: lazy.New(func() (*gorm.DB, error) { return nil, want })}
 	if err := m.persistScrape("0123456789abcdef0123456789abcdef01234567", TorrentTrackerScrape{}); !errors.Is(err, want) {
 		t.Fatalf("got %v, want %v", err, want)
+	}
+}
+
+func TestScrapeURLPreservesTrackerQuery(t *testing.T) {
+	var hash [20]byte
+	hash[0] = 0xff
+	target, err := scrapeURL("https://tracker.example/announce?passkey=secret&info_hash=old", hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := url.Parse(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed.Path != "/scrape" || parsed.Query().Get("passkey") != "secret" ||
+		parsed.Query().Get("info_hash") != string(hash[:]) {
+		t.Fatalf("unexpected scrape URL %q", target)
 	}
 }
 
@@ -60,8 +78,9 @@ func TestScrapeURLDerivation(t *testing.T) {
 		t.Fatalf("scrapeURL error: %v", err)
 	}
 
-	if want := "http://tracker.example.com/scrape"; len(got) < len(want) || got[:len(want)] != want {
-		t.Errorf("scrapeURL = %q, want prefix %q", got, want)
+	parsed, err := url.Parse(got)
+	if err != nil || parsed.Path != "/scrape" {
+		t.Errorf("scrapeURL = %q, want path /scrape (error %v)", got, err)
 	}
 
 	if _, err := scrapeURL("http://tracker.example.com/foo", ih); err == nil {

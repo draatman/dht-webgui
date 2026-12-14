@@ -55,8 +55,10 @@ func scrapeURL(announceURL string, infohash [20]byte) (string, error) {
 	}
 
 	// announce -> scrape
-	u.Path = segments[:lastSlash+1] + "scrape" + last[7:]
-	u.RawQuery = "info_hash=" + url.QueryEscape(string(infohash[:]))
+	u.Path = segments[:lastSlash+1] + "scrape" + last[len("announce"):]
+	query := u.Query()
+	query.Set("info_hash", string(infohash[:]))
+	u.RawQuery = query.Encode()
 
 	return u.String(), nil
 }

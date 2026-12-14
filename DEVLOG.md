@@ -12,6 +12,45 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 tracker-page investigation:** corrected HTTP scrape URL
+  derivation (`/announce` previously became `/scrapee`) and preserved
+  existing tracker query parameters. Tracker imports now count duplicates as
+  skipped and return database errors. The tracker/GeoIP page reports load and
+  action failures, supports refresh/retry, and shows individual tracker
+  errors. A failed import can have partially completed; the UI retains the
+  entered list and warns the operator.
+- **Tracker validation and handoff:** `go test -race ./internal/tracker/...`,
+  `npm --prefix webui run lint`, `npm --prefix webui run build`, and
+  `./webui/node_modules/.bin/tsc --noEmit -p webui/tsconfig.spec.json` passed.
+  Added frontend regression tests, but browser tests were not run because
+  authorization for the test server was denied. The user's running
+  installation was not inspected; the scrape bug is confirmed but may not be
+  the   only cause of its reported tracker-page problem. The user subsequently
+  requested a push to `master`; integrate its newer commits before pushing,
+  without overwriting remote history.
+- **2026-12-14 IP map inspector:** fetched the latest `master` and fast-forwarded
+  the local `feat/geolite2-updates` branch to `82335a6`. Map markers now open
+  the IP inspector by click or keyboard. The panel shows all retained node and
+  peer IDs and ports, observed torrent hashes with cached or database metadata,
+  and matching retained events with tracker, protocol, ports, errors and
+  timestamps. The API exposes the global in-memory history in pages of 200
+  matching events, using a cursor that reports expiry if its event is evicted;
+  the inspector can load older pages and their torrent associations.
+  The API filters the bounded history by IP before limiting;
+  database metadata lookup failures are logged and surfaced in the response.
+  Stale IP requests are cancelled, error messages distinguish missing data
+  from server failures, and the previous nonfunctional torrent click was
+  removed. An association is not proof that the IP is seeding; the UI
+  explicitly says so. Data remains limited to retained in-memory history and
+  up to 25 per-IP hashes plus hashes in loaded event pages.
+- **IP inspector validation and handoff:** the targeted API/event race tests,
+  including SQL-mocked metadata and lookup-failure cases, passed before the
+  pagination was implemented. Angular lint, production build and test
+  TypeScript compilation passed; generated embedded UI assets were updated.
+  Authorization denied the external Karma server, the synthetic UI server, the
+  combined Go test rerun, and a later formatting command. The pagination
+  regressions and browser interaction therefore remain unverified. The user
+  later requested publishing the changes to `master`.
 - **2026-12-14 bug-fix + live verification — complete:** fixed the broken
   `internal/app` wiring (import cycles, wrong CLI library, broken fx groups)
   and verified the app end-to-end using disposable containers/volumes, never

@@ -148,7 +148,7 @@ $cols: 1fr 70px 90px 70px 80px 40px;
     border-bottom: 1px solid #17303c;
   }
   .row {
-    height: 34px;
+    min-height: 34px;
     border-bottom: 1px solid #0d1c24;
     &.bad .url {
       color: #ff9aa5;
@@ -157,6 +157,15 @@ $cols: 1fr 70px 90px 70px 80px 40px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      small {
+        display: block;
+        color: #8fa3ad;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tracker-error {
+        color: #ff9aa5;
+      }
     }
     .scheme {
       text-transform: uppercase;

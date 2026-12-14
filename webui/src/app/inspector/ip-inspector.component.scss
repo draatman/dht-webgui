@@ -140,20 +140,25 @@ h3 {
   }
 }
 
-.torrents {
+.identifiers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  word-break: break-all;
+  font-family: monospace;
+}
+
+.torrents, .activity {
   list-style: none;
   margin: 0;
   padding: 0;
   li {
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    gap: 3px;
     padding: 6px 8px;
     border-radius: 5px;
-    cursor: pointer;
-    &:hover {
-      background: #0b1a22;
-    }
+    border-bottom: 1px solid #17303c;
     .name {
       color: #d3e3ec;
       overflow: hidden;
@@ -167,7 +172,8 @@ h3 {
     }
     &.empty {
       color: #6c8492;
-      cursor: default;
     }
+    .hash { word-break: break-all; font-family: monospace; }
+    .error { color: #ff5c6c; }
   }
 }
