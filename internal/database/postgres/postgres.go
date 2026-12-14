@@ -80,6 +80,7 @@ func waitForPing(ctx context.Context, logger *zap.SugaredLogger, pool *pgxpool.P
 
 	var err error
 
+retryLoop:
 	for {
 		if ctx.Err() != nil {
 			err = ctx.Err()
@@ -97,10 +98,10 @@ func waitForPing(ctx context.Context, logger *zap.SugaredLogger, pool *pgxpool.P
 		}
 		select {
 		case <-ctx.Done():
-			break
+			err = ctx.Err()
+			break retryLoop
 		case <-time.After(time.Second):
 			logger.Warnw("failed to ping database, retrying...", "error", err)
-			break
 		}
 	}
 

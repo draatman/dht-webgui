@@ -94,11 +94,9 @@ func (h *handlers) importTrackers(c *gin.Context) {
 	}
 
 	urls := append([]string{}, body.URLs...)
-	for _, line := range strings.FieldsFunc(body.Text, func(r rune) bool {
+	urls = append(urls, strings.FieldsFunc(body.Text, func(r rune) bool {
 		return r == '\n' || r == '\r' || r == ',' || r == ' '
-	}) {
-		urls = append(urls, line)
-	}
+	})...)
 
 	added, skipped, err := h.trackers.Import(urls, body.Origin)
 	if err != nil {

@@ -40,6 +40,14 @@ Format:
   `go test -race ./internal/tracker/...` passed. Live tracker traffic and
   browser interaction remain unverified.
 
+## 2026-12-14 — Initial publication path blocked
+- Error: Session authorization denied merging remote `master` into the
+  feature branch before publication. This was not a GitHub authentication
+  error, and no remote history was overwritten.
+- Follow-up: At the user's request, fetched `master` at `097be9f` into a
+  separate worktree and applied the tracker and IP inspector changes there,
+  retaining both versions of the DEVLOG conflict.
+
 ## 2026-12-14 — Tracker scrape and page errors
 - Error: HTTP tracker scraping used `/scrapee` instead of `/scrape`, discarded
   existing URL query parameters, and tracker import and page-load failures

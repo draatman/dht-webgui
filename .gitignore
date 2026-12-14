@@ -53,6 +53,11 @@ postgres-data/
 /coverage.out
 *.test
 
+# Go build artefacts (main packages compiled via `go build ./...`)
+/dev
+/gen
+/genmmdb
+
 # Release build output (published as GitHub Release assets, never committed)
 /dist/
 

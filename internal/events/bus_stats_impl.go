@@ -161,7 +161,10 @@ func (b *bus) compressTorrents() {
 	}
 }
 
-// Stop halts the background sweep.
+// Stop halts the background sweep. It is safe to call multiple times; the first
+// call closes the stop channel and subsequent calls are no-ops.
 func (b *bus) Stop() {
-	close(b.sweepStop)
+	b.sweepOnce.Do(func() {
+		close(b.sweepStop)
+	})
 }

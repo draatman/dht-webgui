@@ -86,4 +86,3 @@ func inboundEventName(q string) string {
 		return events.EventDHTIncoming
 	}
 }
-

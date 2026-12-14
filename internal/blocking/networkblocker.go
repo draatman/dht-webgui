@@ -4,9 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"os/exec"
-	"strings"
-	"time"
 )
 
 // NetworkBlocker provides system-level IP blocking functionality
@@ -84,20 +81,6 @@ func (n *systemNetworkBlocker) LoadPeerBlockList(ctx context.Context, filePath s
 
 	// For now, we'll just return success
 	fmt.Printf("Would load PeerBlock list from: %s\n", filePath)
-
-	return nil
-}
-
-// Helper function to execute shell commands with timeout
-func executeCommand(ctx context.Context, cmd string, args ...string) error {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-
-	command := exec.CommandContext(ctx, cmd, args...)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("command %s failed: %w (output: %s)", cmd, err, strings.TrimSpace(string(output)))
-	}
 
 	return nil
 }
