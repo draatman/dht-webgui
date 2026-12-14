@@ -18,6 +18,25 @@ Workflow rules:
   after sign-off the developer asked to push to the main branch, so it was
   merged into `master` (`446d424`). See "Code review fixes" under Completed and
   the "Modified Files" section for the full list.
+- **2026-12-14 tracker follow-up review:** fixed HTTP tracker announce peer
+  parsing: compact peer strings are now decoded from bencode before their
+  IPv4 records are read, dictionary-form peers are supported, and malformed
+  compact data is surfaced as an invalid tracker response. Scrape responses
+  now select the requested binary infohash rather than whichever map entry
+  happens to be returned first. Added regression tests. The tracker page now
+  supports case-insensitive URL/label search and enabled/disabled/error
+  filters, shows the visible/total count, and displays the last scrape time.
+- **Tracker follow-up validation:** `go test -race ./internal/tracker/...`,
+  `npm --prefix webui run lint`, `npm --prefix webui run build`, and
+  `./webui/node_modules/.bin/tsc --noEmit -p webui/tsconfig.spec.json` passed.
+  HTTP protocol tests use an in-process transport; they do not prove live
+  tracker availability. Browser tests and the deployed installation have not
+  been verified. This is a focused tracker review, not a full repository
+  audit.
+- **Branch/publishing status:** the tracker follow-up was first pushed to
+  `feat/geolite2-updates` for user testing, then explicitly requested for
+  `master`. It is being applied to the separate worktree based on latest
+  `master` (`8875cc4`); preserve that history and never force-push.
 - **2026-12-14 tracker-page investigation:** corrected HTTP scrape URL
   derivation (`/announce` previously became `/scrapee`) and preserved
   existing tracker query parameters. Tracker imports now count duplicates as

@@ -1,10 +1,16 @@
 package tracker
 
 import (
+	"context"
 	"errors"
+	"io"
+	"net/http"
 	"net/url"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/anacrolix/torrent/bencode"
 	"github.com/bitmagnet-io/bitmagnet/internal/lazy"
 	"gorm.io/gorm"
 )
@@ -95,7 +101,14 @@ func TestParseHTTPPeersCompact(t *testing.T) {
 		5, 6, 7, 8, 0x23, 0x82,
 	}
 
-	peers := parseHTTPPeers(raw)
+	encoded, err := bencode.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	peers, err := parseHTTPPeers(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(peers) != 2 {
 		t.Fatalf("got %d peers, want 2", len(peers))
 	}
@@ -106,6 +119,64 @@ func TestParseHTTPPeersCompact(t *testing.T) {
 
 	if peers[1].IP != "5.6.7.8" || peers[1].Port != 9090 {
 		t.Errorf("peer[1] = %+v", peers[1])
+	}
+}
+
+type testRoundTripper func(*http.Request) (*http.Response, error)
+
+func (f testRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestHTTPAnnounceDecodesPeers(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		peers any
+	}{
+		{"compact", []byte{1, 2, 3, 4, 0x1f, 0x90}},
+		{"dictionary", []map[string]any{{"ip": "1.2.3.4", "port": 8080}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body, err := bencode.Marshal(map[string]any{"interval": 60, "peers": tc.peers})
+			if err != nil {
+				t.Fatal(err)
+			}
+			client := newHTTPClient(time.Second)
+			client.client.Transport = testRoundTripper(func(*http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(body))), Header: make(http.Header)}, nil
+			})
+			result, err := client.announce(context.Background(), "http://tracker.example/announce", [20]byte{}, [20]byte{}, 3334, 10)
+			if err != nil || len(result.Peers) != 1 || result.Peers[0] != (Peer{IP: "1.2.3.4", Port: 8080}) {
+				t.Fatalf("got peers %+v, error %v", result.Peers, err)
+			}
+		})
+	}
+}
+
+func TestParseHTTPPeersRejectsMalformedCompact(t *testing.T) {
+	raw, err := bencode.Marshal([]byte{1, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseHTTPPeers(raw); !errors.Is(err, ErrInvalidResponse) {
+		t.Fatalf("got %v, want invalid response", err)
+	}
+}
+
+func TestHTTPScrapeRejectsUnrequestedHash(t *testing.T) {
+	body, err := bencode.Marshal(map[string]any{
+		"files": map[string]any{"another hash": map[string]any{"complete": 7}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := newHTTPClient(time.Second)
+	client.client.Transport = testRoundTripper(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(body))), Header: make(http.Header)}, nil
+	})
+	_, err = client.scrape(context.Background(), "http://tracker.example/announce", [20]byte{})
+	if !errors.Is(err, ErrInvalidResponse) {
+		t.Fatalf("got %v, want invalid response", err)
 	}
 }
 

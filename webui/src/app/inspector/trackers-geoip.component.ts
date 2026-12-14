@@ -16,6 +16,9 @@ export class TrackersGeoipComponent implements OnInit {
   private api = inject(InspectorApi);
 
   trackers: Tracker[] = [];
+  filteredTrackers: Tracker[] = [];
+  trackerSearch = "";
+  trackerFilter: "all" | "enabled" | "disabled" | "errors" = "all";
   stats?: TrackerStats;
   geoip?: GeoipStatus;
 
@@ -42,6 +45,7 @@ export class TrackersGeoipComponent implements OnInit {
     this.api.trackers().subscribe({
       next: (res) => {
         this.trackers = res.trackers;
+        this.filterTrackers();
         this.trackersLoading = false;
       },
       error: (err: unknown) => {
@@ -55,6 +59,22 @@ export class TrackersGeoipComponent implements OnInit {
         this.stats = undefined;
         this.statsError = `Could not load tracker statistics: ${httpErrorMessage(err)}`;
       },
+    });
+  }
+
+  filterTrackers() {
+    const query = this.trackerSearch.trim().toLowerCase();
+    this.filteredTrackers = this.trackers.filter((tracker) => {
+      const matchesQuery =
+        !query ||
+        tracker.url.toLowerCase().includes(query) ||
+        (tracker.label ?? "").toLowerCase().includes(query);
+      const matchesStatus =
+        this.trackerFilter === "all" ||
+        (this.trackerFilter === "errors"
+          ? !!tracker.lastError
+          : tracker.status === this.trackerFilter);
+      return matchesQuery && matchesStatus;
     });
   }
 

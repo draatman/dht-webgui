@@ -105,7 +105,7 @@ func (c *httpClient) scrape(ctx context.Context, announceURL string, infohash [2
 		return ScrapeResult{}, fmt.Errorf("%w: %s", ErrTrackerFailure, parsed.FailureReason)
 	}
 
-	for _, file := range parsed.Files {
+	if file, ok := parsed.Files[string(infohash[:])]; ok {
 		return ScrapeResult{
 			Complete:   file.Complete,
 			Incomplete: file.Incomplete,
@@ -177,50 +177,53 @@ func (c *httpClient) announce(
 		return ScrapeResult{}, fmt.Errorf("%w: %s", ErrTrackerFailure, parsed.FailureReason)
 	}
 
+	peers, err := parseHTTPPeers(parsed.Peers)
+	if err != nil {
+		return ScrapeResult{}, err
+	}
+
 	result := ScrapeResult{
 		Complete:   parsed.Complete,
 		Incomplete: parsed.Incomplete,
-		Peers:      parseHTTPPeers(parsed.Peers),
+		Peers:      peers,
 	}
 
 	return result, nil
 }
 
 // parseHTTPPeers decodes either compact peer lists or a list of dicts.
-func parseHTTPPeers(raw bencode.Bytes) []Peer {
+func parseHTTPPeers(raw bencode.Bytes) ([]Peer, error) {
 	if len(raw) == 0 {
-		return nil
+		return nil, nil
 	}
 
-	// Try compact first (6-byte IPv4 records).
-	if len(raw)%6 == 0 {
-		peers := make([]Peer, 0, len(raw)/6)
-		valid := true
-
-		for off := 0; off+6 <= len(raw); off += 6 {
-			port := binary.BigEndian.Uint16(raw[off+4 : off+6])
-			ip := fmt.Sprintf("%d.%d.%d.%d", raw[off], raw[off+1], raw[off+2], raw[off+3])
-
+	if raw[0] != 'l' {
+		var compact []byte
+		if err := bencode.Unmarshal(raw, &compact); err != nil {
+			return nil, fmt.Errorf("%w: invalid compact peers: %v", ErrInvalidResponse, err)
+		}
+		if len(compact)%6 != 0 {
+			return nil, fmt.Errorf("%w: invalid compact peers length", ErrInvalidResponse)
+		}
+		peers := make([]Peer, 0, len(compact)/6)
+		for off := 0; off < len(compact); off += 6 {
+			port := binary.BigEndian.Uint16(compact[off+4 : off+6])
 			if port == 0 {
 				continue
 			}
-
+			ip := fmt.Sprintf("%d.%d.%d.%d", compact[off], compact[off+1], compact[off+2], compact[off+3])
 			peers = append(peers, Peer{IP: ip, Port: port})
 		}
-
-		if valid {
-			return peers
-		}
+		return peers, nil
 	}
 
-	// Fall back to a list of {ip, port} dictionaries.
 	var list []struct {
 		IP   string `bencode:"ip"`
 		Port uint16 `bencode:"port"`
 	}
 
 	if err := bencode.Unmarshal(raw, &list); err != nil {
-		return nil
+		return nil, fmt.Errorf("%w: invalid peer list: %v", ErrInvalidResponse, err)
 	}
 
 	peers := make([]Peer, 0, len(list))
@@ -232,5 +235,5 @@ func parseHTTPPeers(raw bencode.Bytes) []Peer {
 		peers = append(peers, Peer{IP: p.IP, Port: p.Port})
 	}
 
-	return peers
+	return peers, nil
 }
