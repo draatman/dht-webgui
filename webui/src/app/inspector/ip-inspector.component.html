@@ -43,18 +43,24 @@
       </div>
       <div>
         <label>Reverse DNS</label>
-        <span class="mono">{{ inspection.stats.reverseDNS || "resolving…" }}</span>
+        <span class="mono">{{
+          inspection.stats.reverseDNS || "resolving…"
+        }}</span>
       </div>
       <div>
         <label>Location</label>
         <span>
-          {{ inspection.geo?.city || "?" }}{{ inspection.geo?.region ? ", " + inspection.geo?.region : "" }},
+          {{ inspection.geo?.city || "?"
+          }}{{ inspection.geo?.region ? ", " + inspection.geo?.region : "" }},
           {{ inspection.geo?.countryName || "?" }}
         </span>
       </div>
       <div>
         <label>Lat / Lon</label>
-        <span>{{ inspection.geo?.latitude?.toFixed(3) ?? "?" }}, {{ inspection.geo?.longitude?.toFixed(3) ?? "?" }}</span>
+        <span
+          >{{ inspection.geo?.latitude?.toFixed(3) ?? "?" }},
+          {{ inspection.geo?.longitude?.toFixed(3) ?? "?" }}</span
+        >
       </div>
       <div>
         <label>Timezone</label>
@@ -94,15 +100,21 @@
     </section>
 
     <section class="times">
-      <span>First seen: {{ inspection.stats.firstSeen * 1 | date: "medium" }}</span>
-      <span>Last seen: {{ inspection.stats.lastSeen * 1 | date: "medium" }}</span>
+      <span
+        >First seen: {{ inspection.stats.firstSeen * 1 | date: "medium" }}</span
+      >
+      <span
+        >Last seen: {{ inspection.stats.lastSeen * 1 | date: "medium" }}</span
+      >
     </section>
 
     <section>
       <h3>Events</h3>
       <div class="chips">
         @for (e of eventEntries(); track e[0]) {
-          <span class="chip">{{ e[0] }} <b>{{ e[1] }}</b></span>
+          <span class="chip"
+            >{{ e[0] }} <b>{{ e[1] }}</b></span
+          >
         }
       </div>
     </section>
@@ -111,7 +123,9 @@
       <h3>Ports</h3>
       <div class="chips">
         @for (p of portEntries(); track p[0]) {
-          <span class="chip">{{ p[0] }} <b>{{ p[1] }}</b></span>
+          <span class="chip"
+            >{{ p[0] }} <b>{{ p[1] }}</b></span
+          >
         }
       </div>
     </section>
@@ -139,7 +153,10 @@
 
     <section>
       <h3>Observed torrent associations ({{ inspection.torrents.length }})</h3>
-      <p class="hint">An association does not confirm that this IP is seeding. Data comes from up to 25 retained hashes per IP and loaded pages of recent activity.</p>
+      <p class="hint">
+        An association does not confirm that this IP is seeding. Data comes from
+        up to 25 retained hashes per IP and loaded pages of recent activity.
+      </p>
       @if (inspection.torrentWarning) {
         <p class="hint error">{{ inspection.torrentWarning }}</p>
       }
@@ -148,7 +165,10 @@
           <li>
             <strong>{{ t.name || "Unknown torrent" }}</strong>
             <span class="hash">{{ t.infoHash }}</span>
-            <span>{{ t.size ? formatBytes(t.size) : "Size unknown" }} · {{ t.files ? t.files + " files" : "File count unknown" }}</span>
+            <span
+              >{{ t.size ? formatBytes(t.size) : "Size unknown" }} ·
+              {{ t.files ? t.files + " files" : "File count unknown" }}</span
+            >
           </li>
         } @empty {
           <li class="empty">No torrents linked yet</li>
@@ -162,21 +182,44 @@
         @for (c of inspection.connections; track c.id) {
           <li>
             <strong>{{ c.event }}</strong>
-            <span>{{ c.time | date: "medium" }} · {{ c.direction }} · {{ c.source }} · {{ c.protocol }} · port {{ c.port }}</span>
-            @if (c.infoHash) { <span class="hash">Infohash: {{ c.infoHash }}</span> }
-            @if (c.tracker) { <span>Tracker: {{ c.tracker }}</span> }
-            @if (c.torrentName) { <span>Torrent: {{ c.torrentName }}</span> }
-            @if (c.nodeID) { <span class="hash">Node: {{ c.nodeID }}</span> }
-            @if (c.peerID) { <span class="hash">Peer: {{ c.peerID }}</span> }
-            @if (c.destIP || c.destPort) { <span>Destination: {{ c.destIP || "*" }}:{{ c.destPort || 0 }}</span> }
-            @if (c.bytes) { <span>Bytes: {{ c.bytes | number }}</span> }
-            @if (c.error) { <span class="error">{{ c.error }}</span> }
+            <span
+              >{{ c.time | date: "medium" }} · {{ c.direction }} ·
+              {{ c.source }} · {{ c.protocol }} · port {{ c.port }}</span
+            >
+            @if (c.infoHash) {
+              <span class="hash">Infohash: {{ c.infoHash }}</span>
+            }
+            @if (c.tracker) {
+              <span>Tracker: {{ c.tracker }}</span>
+            }
+            @if (c.torrentName) {
+              <span>Torrent: {{ c.torrentName }}</span>
+            }
+            @if (c.nodeID) {
+              <span class="hash">Node: {{ c.nodeID }}</span>
+            }
+            @if (c.peerID) {
+              <span class="hash">Peer: {{ c.peerID }}</span>
+            }
+            @if (c.destIP || c.destPort) {
+              <span
+                >Destination: {{ c.destIP || "*" }}:{{ c.destPort || 0 }}</span
+              >
+            }
+            @if (c.bytes) {
+              <span>Bytes: {{ c.bytes | number }}</span>
+            }
+            @if (c.error) {
+              <span class="error">{{ c.error }}</span>
+            }
           </li>
         } @empty {
           <li class="empty">No activity retained in the recent history.</li>
         }
       </ul>
-      @if (moreError) { <p class="hint error">{{ moreError }}</p> }
+      @if (moreError) {
+        <p class="hint error">{{ moreError }}</p>
+      }
       @if (inspection.nextBefore) {
         <button type="button" (click)="loadMore()" [disabled]="loadingMore">
           {{ loadingMore ? "Loading…" : "Load older activity" }}

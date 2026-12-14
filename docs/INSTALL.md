@@ -133,6 +133,7 @@ your data; do not delete the PostgreSQL directory to troubleshoot a startup.
 
   This preserves PostgreSQL and its data. The cause of the missing attachment
   is unknown; inspect Docker daemon logs if it recurs.
+
 - **No peers or tracker results:** check DNS, internet access and firewall rules.
   Container logs can show failed DNS lookups; allow outbound traffic as needed.
   Inbound UDP ports can improve reach but are not required for this initial test.
@@ -217,19 +218,19 @@ Or build all release binaries at once:
 All settings are environment variables (uppercase, `_`-separated paths). The most
 important ones:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `POSTGRES_HOST` | `localhost` | PostgreSQL host |
-| `POSTGRES_PORT` | `5432` | PostgreSQL port |
-| `POSTGRES_USER` | `postgres` | PostgreSQL user |
-| `POSTGRES_PASSWORD` | `postgres` | PostgreSQL password |
-| `POSTGRES_DB` | `bitmagnet` | Database name |
-| `HTTP_SERVER_LOCAL_ADDRESS` | `:3333` | Web UI + API listen address |
-| `GEOIP_DIRECTORY` | `./data/geoip` | Where `.mmdb` files live (hot-reloaded) |
-| `DHT_CRAWLER_SCALING_FACTOR` | `10` | Crawler concurrency/buffer multiplier |
-| `TRACKER_ENABLED` | `true` | Enable the periodic tracker scraper |
-| `TRACKER_SCRAPE_INTERVAL` | `60m` | How often to scrape enabled trackers |
-| `LOG_LEVEL` | `info` | `debug` / `info` / `warn` / `error` |
+| Variable                     | Default        | Purpose                                 |
+| ---------------------------- | -------------- | --------------------------------------- |
+| `POSTGRES_HOST`              | `localhost`    | PostgreSQL host                         |
+| `POSTGRES_PORT`              | `5432`         | PostgreSQL port                         |
+| `POSTGRES_USER`              | `postgres`     | PostgreSQL user                         |
+| `POSTGRES_PASSWORD`          | `postgres`     | PostgreSQL password                     |
+| `POSTGRES_DB`                | `bitmagnet`    | Database name                           |
+| `HTTP_SERVER_LOCAL_ADDRESS`  | `:3333`        | Web UI + API listen address             |
+| `GEOIP_DIRECTORY`            | `./data/geoip` | Where `.mmdb` files live (hot-reloaded) |
+| `DHT_CRAWLER_SCALING_FACTOR` | `10`           | Crawler concurrency/buffer multiplier   |
+| `TRACKER_ENABLED`            | `true`         | Enable the periodic tracker scraper     |
+| `TRACKER_SCRAPE_INTERVAL`    | `60m`          | How often to scrape enabled trackers    |
+| `LOG_LEVEL`                  | `info`         | `debug` / `info` / `warn` / `error`     |
 
 Full set: `./bitmagnet-inspector-linux-amd64 config list` (or the `config` subcommands).
 
@@ -240,10 +241,10 @@ Full set: `./bitmagnet-inspector-linux-amd64 config list` (or the `config` subco
 The app never calls a GeoIP web service. It reads `.mmdb` files from
 `GEOIP_DIRECTORY` (default `./data/geoip`):
 
-| File | Provides |
-|---|---|
-| `GeoLite2-City.mmdb` / `dbip-city-lite.mmdb` | country, city, lat/lon, timezone |
-| `GeoLite2-ASN.mmdb` / `dbip-asn-lite.mmdb` | ASN number + ISP / organisation |
+| File                                               | Provides                                              |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| `GeoLite2-City.mmdb` / `dbip-city-lite.mmdb`       | country, city, lat/lon, timezone                      |
+| `GeoLite2-ASN.mmdb` / `dbip-asn-lite.mmdb`         | ASN number + ISP / organisation                       |
 | `GeoLite2-Country.mmdb` / `dbip-country-lite.mmdb` | country fallback when City does not resolve a country |
 
 - **Hot-reload:** dropping a file into the directory reloads it within a few seconds —
@@ -328,11 +329,11 @@ and accessible historical copies if needed. Prefer account-based downloads.
 
 ## Ports
 
-| Port | Proto | Purpose |
-|---|---|---|
-| 3333 | TCP | Web UI (`/webui`) + REST/SSE API (`/api`) |
-| 3334 | TCP/UDP | BitTorrent peer port |
-| 6881 | TCP/UDP | DHT (BEP 5) |
+| Port | Proto   | Purpose                                   |
+| ---- | ------- | ----------------------------------------- |
+| 3333 | TCP     | Web UI (`/webui`) + REST/SSE API (`/api`) |
+| 3334 | TCP/UDP | BitTorrent peer port                      |
+| 6881 | TCP/UDP | DHT (BEP 5)                               |
 
 For the crawler to discover many peers, allow inbound UDP on 3334 and 6881 (the crawler
 also works outbound-only, with reduced reach).
@@ -408,20 +409,20 @@ files are preserved.
 
 ## API reference (short)
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/stats` | Crawl metrics (routing size, pkt/s, infohashes/min, metadata rate) |
-| GET | `/api/events/stream` | SSE stream of live connections (geo-enriched) |
-| GET | `/api/logs/stream` | SSE stream of logs / packet events |
-| GET | `/api/connections` | Recent connections (`?limit`, `?ip`, `?infoHash`, `?event`) |
-| GET | `/api/ips/top` | Top IPs by hit count |
-| GET | `/api/ips/:ip` | Honeypot IP inspector payload |
-| GET | `/api/geoip/status` | Loaded `.mmdb` files + cache stats |
-| POST | `/api/geoip/reload` | Force reload of GeoIP databases |
-| POST | `/api/geoip/upload` | Multipart upload (`role`, `file`) — hot-reloads |
-| GET | `/api/torrents` | Search (`q`, `regex`, `include`, `exclude`, `minSize`, `source`, …) |
-| GET | `/api/torrents/:hash` / `/files` | Torrent detail + file list + per-tracker scrapes |
-| GET/POST/PATCH/DELETE | `/api/trackers` | CRUD trackers |
-| POST | `/api/trackers/scrape/:hash` | Scrape all enabled trackers for a torrent |
-| POST | `/api/trackers/peers/:hash` | Announce to trackers, stream peers into the map |
-| POST | `/api/trackers/import-from-torrents` | Import trackers from saved `.torrent` files |
+| Method                | Path                                 | Purpose                                                             |
+| --------------------- | ------------------------------------ | ------------------------------------------------------------------- |
+| GET                   | `/api/stats`                         | Crawl metrics (routing size, pkt/s, infohashes/min, metadata rate)  |
+| GET                   | `/api/events/stream`                 | SSE stream of live connections (geo-enriched)                       |
+| GET                   | `/api/logs/stream`                   | SSE stream of logs / packet events                                  |
+| GET                   | `/api/connections`                   | Recent connections (`?limit`, `?ip`, `?infoHash`, `?event`)         |
+| GET                   | `/api/ips/top`                       | Top IPs by hit count                                                |
+| GET                   | `/api/ips/:ip`                       | Honeypot IP inspector payload                                       |
+| GET                   | `/api/geoip/status`                  | Loaded `.mmdb` files + cache stats                                  |
+| POST                  | `/api/geoip/reload`                  | Force reload of GeoIP databases                                     |
+| POST                  | `/api/geoip/upload`                  | Multipart upload (`role`, `file`) — hot-reloads                     |
+| GET                   | `/api/torrents`                      | Search (`q`, `regex`, `include`, `exclude`, `minSize`, `source`, …) |
+| GET                   | `/api/torrents/:hash` / `/files`     | Torrent detail + file list + per-tracker scrapes                    |
+| GET/POST/PATCH/DELETE | `/api/trackers`                      | CRUD trackers                                                       |
+| POST                  | `/api/trackers/scrape/:hash`         | Scrape all enabled trackers for a torrent                           |
+| POST                  | `/api/trackers/peers/:hash`          | Announce to trackers, stream peers into the map                     |
+| POST                  | `/api/trackers/import-from-torrents` | Import trackers from saved `.torrent` files                         |

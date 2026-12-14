@@ -8,7 +8,12 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: radial-gradient(ellipse at 50% 40%, #0b1f2a 0%, #060d13 70%, #03070a 100%);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #0b1f2a 0%,
+    #060d13 70%,
+    #03070a 100%
+  );
   border-radius: 8px;
   overflow: hidden;
 }

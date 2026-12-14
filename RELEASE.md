@@ -18,15 +18,15 @@ Base: `bitmagnet-io/bitmagnet` @ `v0.10.1-beta.1`. Branch: `feat/geoip-live-conn
 
 ## Artefacts
 
-| Artefact | Description |
-|---|---|
-| `bitmagnet-inspector-linux-amd64` | Static Linux x86-64 binary |
-| `bitmagnet-inspector-linux-arm64` | Static Linux ARM64 binary |
-| `bitmagnet-inspector-darwin-amd64` | macOS Intel binary |
-| `bitmagnet-inspector-darwin-arm64` | macOS Apple Silicon binary |
-| `bitmagnet-inspector-windows-amd64.exe` | Windows x86-64 binary |
-| `bitmagnet-inspector_v0.10.1-inspector.1_checksums.txt` | SHA-256 checksums |
-| `ghcr.io/draatman/dht-webgui:<tag>` | Multi-arch Docker image (built by CI) |
+| Artefact                                                | Description                           |
+| ------------------------------------------------------- | ------------------------------------- |
+| `bitmagnet-inspector-linux-amd64`                       | Static Linux x86-64 binary            |
+| `bitmagnet-inspector-linux-arm64`                       | Static Linux ARM64 binary             |
+| `bitmagnet-inspector-darwin-amd64`                      | macOS Intel binary                    |
+| `bitmagnet-inspector-darwin-arm64`                      | macOS Apple Silicon binary            |
+| `bitmagnet-inspector-windows-amd64.exe`                 | Windows x86-64 binary                 |
+| `bitmagnet-inspector_v0.10.1-inspector.1_checksums.txt` | SHA-256 checksums                     |
+| `ghcr.io/draatman/dht-webgui:<tag>`                     | Multi-arch Docker image (built by CI) |
 
 Each binary embeds the Web UI — no separate assets to copy. Only **PostgreSQL** is required.
 

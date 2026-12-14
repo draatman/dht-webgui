@@ -148,7 +148,8 @@ h3 {
   font-family: monospace;
 }
 
-.torrents, .activity {
+.torrents,
+.activity {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -173,7 +174,12 @@ h3 {
     &.empty {
       color: #6c8492;
     }
-    .hash { word-break: break-all; font-family: monospace; }
-    .error { color: #ff5c6c; }
+    .hash {
+      word-break: break-all;
+      font-family: monospace;
+    }
+    .error {
+      color: #ff5c6c;
+    }
   }
 }
