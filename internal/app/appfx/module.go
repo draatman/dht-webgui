@@ -1,10 +1,13 @@
 package appfx
 
 import (
+	"github.com/bitmagnet-io/bitmagnet/internal/alerts/alertsfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/api"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli/args"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cli/hooks"
+	"github.com/bitmagnet-io/bitmagnet/internal/app/cmd/blockcmd"
+	"github.com/bitmagnet-io/bitmagnet/internal/app/cmd/monitorcmd"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cmd/classifiercmd"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cmd/configcmd"
 	"github.com/bitmagnet-io/bitmagnet/internal/app/cmd/processcmd"
@@ -23,6 +26,7 @@ import (
 	"github.com/bitmagnet-io/bitmagnet/internal/httpserver/httpserverfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/importer/importerfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/logging/loggingfx"
+	"github.com/bitmagnet-io/bitmagnet/internal/monitoring/monitoringfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/metrics/metricsfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/processor/processorfx"
 	"github.com/bitmagnet-io/bitmagnet/internal/protocol/dht/dhtfx"
@@ -42,6 +46,8 @@ import (
 func New() fx.Option {
 	return fx.Module(
 		"app",
+		alertsfx.New(),
+		monitoringfx.New(),
 		blockingfx.New(),
 		classifierfx.New(),
 		configfx.New(),
@@ -71,10 +77,12 @@ func New() fx.Option {
 			cli.New,
 			hooks.New,
 			// cli commands:
+			blockcmd.New,
+			monitorcmd.New,
 			classifiercmd.New,
 			configcmd.New,
-			reprocesscmd.New,
 			processcmd.New,
+			reprocesscmd.New,
 			workercmd.New,
 			api.New,
 		),

@@ -32,11 +32,19 @@ func New(params Params) Result {
 
 		params.PgxPoolWait.Add(1)
 
+		// Create IP blocker (memory-backed, no dependency on the manager)
+		ipBlocker := &ipBlocker{blocked: make(map[string]struct{})}
+
+		// Create network blocker
+		networkBlocker := &systemNetworkBlocker{}
+
 		return &manager{
-			pool:          pool,
-			buffer:        make(map[protocol.ID]struct{}, 1000),
-			maxBufferSize: 1000,
-			maxFlushWait:  time.Minute * 5,
+			pool:           pool,
+			buffer:         make(map[protocol.ID]struct{}, 1000),
+			maxBufferSize:  1000,
+			maxFlushWait:   time.Minute * 5,
+			ipBlocker:      ipBlocker,
+			networkBlocker: networkBlocker,
 		}, nil
 	})
 

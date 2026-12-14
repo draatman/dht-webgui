@@ -14,6 +14,57 @@ Format:
 
 ---
 
+## 2026-12-14 — Build broken: import cycles and miswired fx commands
+- Error: `go build ./...` failed with "import cycle not allowed" for
+  `blockcmd` and `monitorcmd`, then the fx app failed to start with
+  "missing type: blocking.Manager". The previously added `block`/`monitor`
+  CLI commands never compiled.
+- Root cause: `internal/app/cmd/{blockcmd,monitorcmd}/module.go` imported their
+  own package; `block.go`/`monitor.go` were written against `spf13/cobra` and
+  redeclared `Params`/`New`, duplicating `module.go`. `blocking/factory.go`
+  changed `Result.Manager` to `Manager group:"blocking_managers"`, but all
+  consumers expect `lazy.Lazy[blocking.Manager]`, and `blockingfx` provided
+  `NewIPBlocker`/`NewSystemNetworkBlocker` against a group that nothing
+  produced. `protocol.NewID` was called instead of `protocol.ParseID`.
+- Fix: rewrote both commands as `urfave/cli/v2` with `fx.In`/`fx.Out` +
+  `group:"commands"`; `blockcmd` uses `lazy.Lazy[blocking.Manager]`. Restored
+  `Manager lazy.Lazy[Manager]`, constructed the IP/network blockers directly
+  inside the manager factory, made `IPBlockingParams.Manager` optional, and
+  added tests for the IP/network blockers.
+- Verification (all passed):
+  - `go build` clean, `go vet ./internal/...` clean, gofmt clean.
+  - `go test` sweep across all packages: no failures (excluding the
+    `data/postgres` volume directory that `go build ./...` cannot traverse
+    because it is owned by the postgres container uid — a data, not code,
+    permission issue).
+  - Disposable Docker verification (see below): image built and run with an
+    isolated Compose project; app healthy; new CLI commands exercised.
+- Note: `go build ./...` still reports `open data/postgres: permission denied`
+  because that directory is a live Postgres volume owned by uid 70. It is not
+  a code defect; building the root package or listing packages works, and the
+  disposable test used a separate `/tmp` data dir.
+
+## 2026-12-14 — Live disposable Compose verification
+- Error: none; this entry records the requested end-to-end test.
+- Procedure: built `bitmagnet-inspector:test`, created
+  `docker-compose.test.yml` with a distinct project name and separate
+  `/tmp/bm_inspector_test` volumes and ports 13333/13334, then
+  `docker compose -f docker-compose.test.yml up -d`. Production containers
+  (`bitmagnet-inspector`, `bitmagnet-postgres`) and `data/postgres` were not
+  touched; the disposable stack and its data and `:test` image were removed
+  afterwards.
+- Results:
+  - `bmtest-postgres` healthy; migrations applied to version 21.
+  - `bmtest-bitmagnet` healthy; `/api/stats` returned live DHT metrics
+    (4572 connections, 1724 infohashes, 1573 tracked IPs); `/api/health`
+    returned `{"status":"ok"}`; `/webui` returned HTTP 200 (51,890 bytes).
+  - `bitmagnet block torrent a1…34` → "Successfully blocked torrent".
+  - `bitmagnet block ip 203.0.113.7` → "Successfully blocked IP".
+  - `bitmagnet monitor` → "Resource check completed successfully".
+- Limitation: `block`/`monitor` were exercised against a fresh disposable
+  database, not against upgrade/rollback of the production volume. Docker
+  daemon access required sudo (available passwordless in this session).
+
 ## 2026-12-13 — Compose and DHT blocklist implementation blocked
 - Error: Docker Compose is unavailable, and reading the DHT server
   configuration file was denied by session authorization.
