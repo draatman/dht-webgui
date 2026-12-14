@@ -35,8 +35,8 @@ Workflow rules:
   audit.
 - **Branch/publishing status:** the tracker follow-up was first pushed to
   `feat/geolite2-updates` for user testing, then explicitly requested for
-  `master`. It is being applied to the separate worktree based on latest
-  `master` (`8875cc4`); preserve that history and never force-push.
+  `master`. It is committed as `63ca9b4` on top of latest `master` (`8875cc4`)
+  in a separate worktree; publish with a normal fast-forward only.
 - **2026-12-14 tracker-page investigation:** corrected HTTP scrape URL
   derivation (`/announce` previously became `/scrapee`) and preserved
   existing tracker query parameters. Tracker imports now count duplicates as

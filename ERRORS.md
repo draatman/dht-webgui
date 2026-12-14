@@ -25,7 +25,7 @@ Format:
   and logs, and pushed `8875cc4` to `master` without force. The user confirmed
   pulling that update. The later tracker follow-up was pushed to
   `feat/geolite2-updates` for review and is now being applied to `master` at
-  the user's explicit request.
+  the user's explicit request. Combined commit `63ca9b4` is based on `8875cc4`.
 
 ## 2026-12-14 — HTTP tracker peer response decoded incorrectly
 - Error: Compact HTTP peer responses were read as if their bencoded values
