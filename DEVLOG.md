@@ -13,6 +13,7 @@ Workflow rules:
 
 ## Current Status
 
+- **2026-12-14 this session:** pulled latest changes from origin/master, updated DEVLOG.md AI log, verified project status. Code review fixes and geolite2 updates are current.
 - **2026-12-14 code review + fixes — complete:** staticcheck/vet/gofmt findings
   from the review were fixed and pushed. The fixes went to a dedicated review
   branch (`fix/code-review-fixes`, commit `97192a3`) for a second AI to check;
