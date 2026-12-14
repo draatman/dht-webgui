@@ -9,9 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// io_Writer aliases gin's writer so c.Stream callbacks stay readable.
-type io_Writer = gin.ResponseWriter
-
 func newSubscriberID() string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {

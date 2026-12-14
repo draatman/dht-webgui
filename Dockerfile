@@ -40,6 +40,7 @@ RUN apk --update add \
     && rm -rf /var/cache/apk/*
 
 COPY --from=build /build/bitmagnet /usr/bin/bitmagnet
+COPY scripts/send-alert.sh /usr/local/bin/send-alert.sh
 
 # GeoIP databases and persistent state are mounted here.
 VOLUME ["/data"]
