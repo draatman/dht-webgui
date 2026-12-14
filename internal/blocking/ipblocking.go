@@ -110,12 +110,3 @@ func (ib *ipBlocker) LoadPeerBlockList(ctx context.Context, filePath string) err
 
 	return nil
 }
-
-// Helper function to check if an IP is in a CIDR range
-func ipInCIDR(ip net.IP, cidr string) bool {
-	_, ipNet, err := net.ParseCIDR(cidr)
-	if err != nil {
-		return false
-	}
-	return ipNet.Contains(ip)
-}

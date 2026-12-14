@@ -3,7 +3,6 @@ package events
 import (
 	"crypto/sha256"
 	"strconv"
-	"sync"
 	"time"
 )
 
@@ -183,5 +182,3 @@ func (b *bus) TorrentRef(infoHash string) (TorrentRef, bool) {
 
 	return ref, ok
 }
-
-var _ = sync.Map{}
