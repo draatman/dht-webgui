@@ -57,6 +57,28 @@ func (r *ring[T]) snapshot(limit int) []T {
 	return out
 }
 
+func (r *ring[T]) pageBefore(limit int, start bool, match, cursor func(T) bool) ([]T, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	out := make([]T, 0)
+	idx := (r.head - 1 + len(r.items)) % len(r.items)
+	for i := 0; i < r.size; i++ {
+		if !start {
+			if cursor(r.items[idx]) {
+				start = true
+			}
+		} else if match(r.items[idx]) {
+			out = append(out, r.items[idx])
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+		idx = (idx - 1 + len(r.items)) % len(r.items)
+	}
+	return out, start
+}
+
 // windowSince returns items with a timestamp >= cutoff, newest first. The
 // timestampFn extracts a unix-millisecond time from an item.
 func (r *ring[T]) windowSince(cutoffMs int64, timestampFn func(T) int64, limit int) []T {

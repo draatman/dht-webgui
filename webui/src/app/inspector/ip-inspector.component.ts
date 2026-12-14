@@ -3,10 +3,13 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   SimpleChanges,
 } from "@angular/core";
 import { DatePipe, DecimalPipe } from "@angular/common";
+import { HttpErrorResponse } from "@angular/common/http";
+import { Subscription } from "rxjs";
 import { InspectorApi } from "./inspector-api.service";
 import { IPInspection } from "./models";
 
@@ -17,14 +20,15 @@ import { IPInspection } from "./models";
   templateUrl: "./ip-inspector.component.html",
   styleUrl: "./ip-inspector.component.scss",
 })
-export class IpInspectorComponent implements OnChanges {
+export class IpInspectorComponent implements OnChanges, OnDestroy {
   @Input() ip?: string;
   @Output() closed = new EventEmitter<void>();
-  @Output() openTorrent = new EventEmitter<string>();
-
   inspection?: IPInspection;
   loading = false;
+  loadingMore = false;
   error?: string;
+  moreError?: string;
+  private request?: Subscription;
 
   constructor(private api: InspectorApi) {}
 
@@ -35,26 +39,66 @@ export class IpInspectorComponent implements OnChanges {
   }
 
   private load(ip: string) {
+    this.request?.unsubscribe();
     this.loading = true;
+    this.loadingMore = false;
     this.error = undefined;
-    this.api.inspectIP(ip).subscribe({
+    this.moreError = undefined;
+    this.inspection = undefined;
+    this.request = this.api.inspectIP(ip).subscribe({
       next: (res) => {
         this.inspection = res;
         this.loading = false;
       },
-      error: () => {
-        this.error = `No data recorded yet for ${ip}`;
+      error: (err: unknown) => {
+        this.error =
+          err instanceof HttpErrorResponse && err.status === 404
+            ? `No retained data for ${ip}.`
+            : `Could not load data for ${ip}.`;
         this.loading = false;
+      },
+    });
+  }
+
+  ngOnDestroy() {
+    this.request?.unsubscribe();
+  }
+
+  loadMore() {
+    const current = this.inspection;
+    const ip = this.ip;
+    if (!current?.nextBefore || !ip || this.loadingMore) return;
+    this.loadingMore = true;
+    this.moreError = undefined;
+    this.request = this.api.inspectIP(ip, current.nextBefore).subscribe({
+      next: (page) => {
+        const torrents = new Map(current.torrents.map((t) => [t.infoHash, t]));
+        for (const torrent of page.torrents) {
+          if (!torrents.has(torrent.infoHash) || torrent.name) {
+            torrents.set(torrent.infoHash, torrent);
+          }
+        }
+        this.inspection = {
+          ...current,
+          torrents: [...torrents.values()],
+          connections: [...current.connections, ...page.connections],
+          nextBefore: page.nextBefore,
+          torrentWarning: page.torrentWarning ?? current.torrentWarning,
+        };
+        this.loadingMore = false;
+      },
+      error: (err: unknown) => {
+        this.moreError =
+          err instanceof HttpErrorResponse && err.status === 410
+            ? "Older history expired. Close and reopen the inspector."
+            : "Could not load older activity.";
+        this.loadingMore = false;
       },
     });
   }
 
   close() {
     this.closed.emit();
-  }
-
-  torrent(infoHash: string) {
-    this.openTorrent.emit(infoHash);
   }
 
   eventEntries(): Array<[string, number]> {
@@ -66,9 +110,9 @@ export class IpInspectorComponent implements OnChanges {
 
   portEntries(): Array<[string, number]> {
     if (!this.inspection) return [];
-    return Object.entries(this.inspection.stats.ports)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8);
+    return Object.entries(this.inspection.stats.ports).sort(
+      (a, b) => b[1] - a[1],
+    );
   }
 
   formatBytes(n?: number): string {

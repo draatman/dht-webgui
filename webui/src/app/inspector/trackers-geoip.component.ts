@@ -25,6 +25,10 @@ export class TrackersGeoipComponent implements OnInit {
 
   message = "";
   uploading = false;
+  trackersLoading = false;
+  trackersError = "";
+  statsError = "";
+  geoipError = "";
 
   ngOnInit() {
     this.refresh();
@@ -32,12 +36,35 @@ export class TrackersGeoipComponent implements OnInit {
   }
 
   refresh() {
-    this.api.trackers().subscribe((res) => (this.trackers = res.trackers));
-    this.api.trackerStats().subscribe((s) => (this.stats = s));
+    this.trackersLoading = true;
+    this.trackersError = "";
+    this.statsError = "";
+    this.api.trackers().subscribe({
+      next: (res) => {
+        this.trackers = res.trackers;
+        this.trackersLoading = false;
+      },
+      error: (err: unknown) => {
+        this.trackersError = `Could not load trackers: ${httpErrorMessage(err)}`;
+        this.trackersLoading = false;
+      },
+    });
+    this.api.trackerStats().subscribe({
+      next: (s) => (this.stats = s),
+      error: (err: unknown) => {
+        this.stats = undefined;
+        this.statsError = `Could not load tracker statistics: ${httpErrorMessage(err)}`;
+      },
+    });
   }
 
   loadGeoip() {
-    this.api.geoipStatus().subscribe((g) => (this.geoip = g));
+    this.geoipError = "";
+    this.api.geoipStatus().subscribe({
+      next: (g) => (this.geoip = g),
+      error: (err: unknown) =>
+        (this.geoipError = `Could not load GeoIP status: ${httpErrorMessage(err)}`),
+    });
   }
 
   addTracker() {
@@ -56,28 +83,48 @@ export class TrackersGeoipComponent implements OnInit {
 
   importBulk() {
     if (!this.bulkText) return;
-    this.api.importTrackers(this.bulkText).subscribe((res) => {
-      this.message = `Imported ${res.added}, skipped ${res.skipped}`;
-      this.bulkText = "";
-      this.refresh();
+    this.api.importTrackers(this.bulkText).subscribe({
+      next: (res) => {
+        this.message = `Imported ${res.added}, skipped ${res.skipped}`;
+        this.bulkText = "";
+        this.refresh();
+      },
+      error: (err: unknown) => {
+        this.message = `Import failed: ${httpErrorMessage(err)}. Some trackers may already have been imported.`;
+        this.refresh();
+      },
     });
   }
 
   importFromTorrents() {
-    this.api.importTrackersFromTorrents().subscribe((res) => {
-      this.message = `Imported ${res.added} trackers from .torrent files`;
-      this.refresh();
+    this.api.importTrackersFromTorrents().subscribe({
+      next: (res) => {
+        this.message = `Imported ${res.added} trackers from .torrent files`;
+        this.refresh();
+      },
+      error: (err: unknown) => {
+        this.message = `Import failed: ${httpErrorMessage(err)}. Some trackers may already have been imported.`;
+        this.refresh();
+      },
     });
   }
 
   toggle(t: Tracker) {
     const status = t.status === "enabled" ? "disabled" : "enabled";
-    this.api.updateTracker(t.id, { status }).subscribe(() => this.refresh());
+    this.api.updateTracker(t.id, { status }).subscribe({
+      next: () => this.refresh(),
+      error: (err: unknown) =>
+        (this.message = `Could not update tracker: ${httpErrorMessage(err)}`),
+    });
   }
 
   remove(t: Tracker) {
     if (!confirm(`Delete tracker ${t.url}?`)) return;
-    this.api.deleteTracker(t.id).subscribe(() => this.refresh());
+    this.api.deleteTracker(t.id).subscribe({
+      next: () => this.refresh(),
+      error: (err: unknown) =>
+        (this.message = `Could not delete tracker: ${httpErrorMessage(err)}`),
+    });
   }
 
   reloadGeoip() {
@@ -129,7 +176,7 @@ export class TrackersGeoipComponent implements OnInit {
   }
 
   geoipFile(role: string) {
-    return this.geoip?.files.find((f) => f.role === role);
+    return this.geoip?.files?.find((f) => f.role === role);
   }
 
   trackById(_: number, t: Tracker) {

@@ -51,6 +51,9 @@ func (m *manager) byURL(rawURL string) (Tracker, error) {
 func (m *manager) Import(urls []string, origin string) (int, int, error) {
 	added := 0
 	skipped := 0
+	if origin == "" {
+		origin = "imported"
+	}
 
 	for _, raw := range urls {
 		raw = strings.TrimSpace(raw)
@@ -64,38 +67,26 @@ func (m *manager) Import(urls []string, origin string) (int, int, error) {
 			continue
 		}
 
-		if _, err := m.addWithOrigin(raw, origin); err != nil {
-			skipped++
-
-			continue
+		db, err := m.gorm()
+		if err != nil {
+			return added, skipped, fmt.Errorf("import trackers: %w", err)
 		}
-
-		added++
+		now := time.Now()
+		result := db.Exec(`
+insert into trackers (url, scheme, status, origin, created_at, updated_at)
+values (?, ?, 'enabled', ?, ?, ?)
+on conflict (url) do nothing`, raw, string(ParseScheme(raw)), origin, now, now)
+		if result.Error != nil {
+			return added, skipped, fmt.Errorf("import trackers: %w", result.Error)
+		}
+		if result.RowsAffected == 0 {
+			skipped++
+		} else {
+			added++
+		}
 	}
 
 	return added, skipped, nil
-}
-
-func (m *manager) addWithOrigin(rawURL, origin string) (Tracker, error) {
-	db, err := m.gorm()
-	if err != nil {
-		return Tracker{}, err
-	}
-
-	now := time.Now()
-	scheme := string(ParseScheme(rawURL))
-	if origin == "" {
-		origin = "imported"
-	}
-
-	if err := db.Exec(`
-insert into trackers (url, scheme, status, origin, created_at, updated_at)
-values (?, ?, 'enabled', ?, ?, ?)
-on conflict (url) do nothing`, rawURL, scheme, origin, now, now).Error; err != nil {
-		return Tracker{}, err
-	}
-
-	return m.byURL(rawURL)
 }
 
 // Update changes the label and/or status of a tracker.

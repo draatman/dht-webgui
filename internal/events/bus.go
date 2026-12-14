@@ -26,6 +26,8 @@ type Bus interface {
 	Connections(limit int) []Connection
 	// ConnectionsSince returns connections at or after cutoffMs, newest first.
 	ConnectionsSince(cutoffMs int64, limit int) []Connection
+	// ConnectionsForIP returns matching events before a retained cursor, newest first.
+	ConnectionsForIP(ip string, before uint64, limit int) ([]Connection, bool)
 	// Logs returns up to limit recent log entries, newest first.
 	Logs(limit int) []LogEntry
 	// IPStats returns the aggregated stats for an IP.

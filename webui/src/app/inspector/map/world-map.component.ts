@@ -1,10 +1,12 @@
 import {
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
+  Output,
   SimpleChanges,
   ViewChild,
   inject,
@@ -51,6 +53,7 @@ const LIFETIME_MS = 30000;
 })
 export class WorldMapComponent implements OnInit, OnChanges, OnDestroy {
   @Input() connections: Connection[] = [];
+  @Output() ipSelected = new EventEmitter<string>();
   @Input() serverLat = 0;
   @Input() serverLon = 0;
   /** "dots" shows pulsing markers, "heat" aggregates into a heat scale. */

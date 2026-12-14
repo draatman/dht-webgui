@@ -112,9 +112,10 @@ export class InspectorApi {
     });
   }
 
-  inspectIP(ip: string): Observable<IPInspection> {
+  inspectIP(ip: string, before?: number): Observable<IPInspection> {
     return this.http.get<IPInspection>(
       this.url(`/ips/${encodeURIComponent(ip)}`),
+      { params: toParams({ before }) },
     );
   }
 
